@@ -1,0 +1,36 @@
+; KJ1.S09 - draw consecutive kanji ROM patterns on the whole graphic screen (40 x 25 patterns of 16x16), white
+; parameters: $9600/$9601 = the first pattern number (0-4095).  Workspace: $9602 current pattern, $9604 rows, $9605 patterns per row, $9606 rasters
+        ORG     $9400
+start   LDA     #$07
+        STA     $AFE1           ; write all three planes (the planes of the other colours are cleared)
+        LDX     #0              ; X = the graphic VRAM offset of the pattern
+        LDD     $9600
+        STD     $9602
+        LDA     #25
+        STA     $9604
+rowlp   LDA     #40
+        STA     $9605
+patlp   LDD     $9602
+        STA     $AFF4           ; select the pattern: its left bytes come from $AFF6, its right bytes from $AFF7
+        STB     $AFF5
+        PSHS    X
+        LDA     #16
+        STA     $9606
+raster  LDA     $AFF6
+        STA     ,X
+        LDA     $AFF7
+        STA     1,X
+        LEAX    80,X
+        DEC     $9606
+        BNE     raster
+        PULS    X
+        LEAX    2,X
+        LDD     $9602
+        ADDD    #1
+        STD     $9602
+        DEC     $9605
+        BNE     patlp
+        LEAX    1200,X          ; the next text row: 16 rasters * 80 bytes = 1280, 80 of it done
+        DEC     $9604
+        BNE     rowlp
+        RTS

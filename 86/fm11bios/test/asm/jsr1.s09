@@ -1,0 +1,9 @@
+; JSR1.S09 - a sub CPU routine for the TEST command (JSR): a counter at $9500, its digit on the screen (text VRAM row 10, column 0)
+        ORG     $9400
+start   INC     $9500
+        LDA     $9500
+        ADDA    #'0
+        STA     $8640           ; text VRAM: row 10 * 160
+        LDA     #$07
+        STA     $8641           ; attribute: white
+        RTS

@@ -1,0 +1,371 @@
+; FMGX.S09 - sub CPU: the IBM text cells drawn on the graphic screen (JSR $9800, the place of fmxt.s09)
+
+ROMOFS  EQU     $9087
+ROMPG   EQU     $907D
+AT      EQU     $9B60
+FG      EQU     $9B61
+BG      EQU     $9B62
+M1      EQU     $9B63
+KM2     EQU     $9B64
+KM3     EQU     $9B65
+FV      EQU     $9B66
+BANKH   EQU     $9B67
+CS      EQU     $9B68
+CE      EQU     $9B69
+BASE    EQU     $9B6A
+POS     EQU     $9B6C
+CLS     EQU     $9B6E
+LSTP    EQU     $9B70
+CREM    EQU     $9B72
+CNT     EQU     $9B73
+CH      EQU     $9B74
+GBUF    EQU     $9B80
+GBUF2   EQU     $9B90
+
+        ORG     $9800
+start   LDY     #$9F8F
+next    LDA     ,Y+
+        CMPA    #6
+        BHI     done
+        ASLA
+        LDX     #jt
+        JMP     [A,X]
+done    RTS
+jt      FDB     done,cells,scrl,curs,init,kanji,bank
+
+setpos  STA     POS+1
+        NEGA
+        ADDA    #80
+        STA     CREM
+        LDA     #5
+        MUL
+        STB     POS
+        RTS
+
+curs    LDD     ,Y++
+        STD     CS
+        BRA     next
+
+bank    LDA     ,Y+
+        STA     BANKH
+        BRA     next
+
+gcu     LDB     CS
+gc      CMPB    CE
+        BHI     gx
+        COM     B,U
+        INCB
+        BRA     gc
+gx      RTS
+
+kanji   LDD     ,Y++
+        BSR     setpos
+        LDD     ,Y++
+        STD     $AFF4
+        LDB     ,Y+
+        CMPB    AT
+        BEQ     k1
+        LBSR    colr
+k1      LDX     #GBUF
+kl      LDD     $AFF6
+        STA     ,X
+        STB     16,X
+        LDD     $AFF6
+        STA     1,X
+        STB     17,X
+        LDD     $AFF6
+        STA     2,X
+        STB     18,X
+        LDD     $AFF6
+        STA     3,X
+        STB     19,X
+        LEAX    4,X
+        CMPX    #GBUF+16
+        BNE     kl
+        LDU     #GBUF
+        LDB     AT
+        BPL     k2
+        BSR     gcu
+        LDU     #GBUF2
+        BSR     gcu
+        LDU     #GBUF
+k2      LBSR    draw
+        INC     POS+1
+        BNE     k3
+        INC     POS
+k3      LDU     #GBUF2
+        LBSR    draw
+        LBRA    next
+
+cblk    LDX     POS
+        LDB     #80
+        LDA     BG
+        BEQ     cb1
+        STA     $AFE1
+        LDA     #$FF
+        BRA     cb2
+cb1     LDA     #7
+        STA     $AFE1
+        CLRA
+cb2     LBSR    pf
+        LBRA    c4
+
+cells   LDB     ,Y+
+        STB     CNT
+        LDD     ,Y++
+        LBSR    setpos
+cell    LDD     ,Y++
+        CMPB    AT
+        BEQ     c1
+        STA     CH
+        LBSR    colr
+        LDA     CH
+        LDB     AT
+c1      TSTB
+        BMI     c2
+        TSTA
+        BEQ     cblk
+        CMPA    #$20
+        BEQ     cblk
+        CMPA    #$FF
+        BEQ     cblk
+c2      PSHS    CC
+        ORCC    #$50
+        LDB     #$BC
+        STB     $AFE1
+        LDB     #$10
+        STB     $AFE3
+        LDX     #0
+        STX     $AFE8
+        LSRA
+        LDB     #32
+        BCS     godd
+        MUL
+        BRA     gm
+godd    MUL
+        INCB
+gm      ADDA    BANKH
+        TFR     D,X
+        LDA     ,X
+        LDB     2,X
+        STD     GBUF
+        LDA     4,X
+        LDB     6,X
+        STD     GBUF+2
+        LDA     8,X
+        LDB     10,X
+        STD     GBUF+4
+        LDA     12,X
+        LDB     14,X
+        STD     GBUF+6
+        LDA     16,X
+        LDB     18,X
+        STD     GBUF+8
+        LDA     20,X
+        LDB     22,X
+        STD     GBUF+10
+        LDA     24,X
+        LDB     26,X
+        STD     GBUF+12
+        LDA     28,X
+        LDB     30,X
+        STD     GBUF+14
+        LDA     ROMPG
+        STA     $AFE3
+        LDD     BASE
+        STD     $AFE8
+        PULS    CC
+        LDU     #GBUF
+        LDB     AT
+        BPL     c3
+        LBSR    gcu
+c3      BSR     draw
+c4      INC     POS+1
+        BNE     c5
+        INC     POS
+c5      DEC     CREM
+        BNE     c6
+        LDD     POS
+        ADDD    #1200
+        STD     POS
+        LDA     #80
+        STA     CREM
+c6      DEC     CNT
+        LBNE    cell
+        LBRA    next
+
+draw    LDX     POS
+        LDB     #80
+        LDA     M1
+        BEQ     d2
+        STA     $AFE1
+        BSR     pp
+        LDA     KM2
+        BEQ     d3
+        LEAU    -16,U
+        LDX     POS
+        BRA     d2a
+d2      LDA     KM2
+        BEQ     d3
+d2a     STA     $AFE1
+        BSR     pi
+d3      LDA     KM3
+        BEQ     d4
+        LDX     POS
+        STA     $AFE1
+        LDA     FV
+pf      BSR     pf8
+pf8     STA     ,X
+        ABX
+        STA     ,X
+        ABX
+        STA     ,X
+        ABX
+        STA     ,X
+        ABX
+        STA     ,X
+        ABX
+        STA     ,X
+        ABX
+        STA     ,X
+        ABX
+        STA     ,X
+        ABX
+d4      RTS
+
+pi      COM     ,U
+        COM     1,U
+        COM     2,U
+        COM     3,U
+        COM     4,U
+        COM     5,U
+        COM     6,U
+        COM     7,U
+        COM     8,U
+        COM     9,U
+        COM     10,U
+        COM     11,U
+        COM     12,U
+        COM     13,U
+        COM     14,U
+        COM     15,U
+pp      BSR     pp8
+pp8     LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        LDA     ,U+
+        STA     ,X
+        ABX
+        RTS
+
+sbase   STD     BASE
+        STD     ROMOFS
+        STD     $AFE8
+        STD     $AFEA
+        RTS
+
+scrl    LDA     ,Y+
+        STY     LSTP
+        PSHS    A
+        LDB     #5
+        MUL
+        TFR     B,A
+        CLRB
+        ADDD    BASE
+        ANDA    #$7F
+        BSR     sbase
+        LDA     #25
+        SUBA    ,S+
+        LDB     #5
+        MUL
+        TFR     B,A
+        CLRB
+        LDU     #32000
+        BRA     clr
+
+init    STY     LSTP
+        LDA     #$47
+        STA     $AFE2
+        LDB     #7
+        BSR     colr
+        CLRA
+        CLRB
+        BSR     sbase
+        LDU     #$8000
+clr     STD     CLS
+        LDA     #7
+        STA     $AFE1
+        CLRA
+        CLRB
+        TFR     D,X
+        TFR     D,Y
+cl      PSHU    D,X,Y
+        PSHU    D,X,Y
+        PSHU    X,Y
+        CMPU    CLS
+        BNE     cl
+        LDY     LSTP
+        LBRA    next
+
+colr    STB     AT
+        LDX     #fcol
+        TFR     B,A
+        ANDB    #$0F
+        LDB     B,X
+        STB     FG
+        LSRA
+        LSRA
+        LSRA
+        LSRA
+        ANDA    #7
+        LDA     A,X
+        STA     BG
+        LDX     #ktab
+        COMA
+        ANDA    FG
+        STA     M1
+        COMB
+        ANDB    BG
+        BEQ     cr2
+        TSTA
+        BEQ     cr2
+        LDB     B,X
+cr2     STB     KM2
+        ORA     KM2
+        LDB     FG
+        ANDB    BG
+        BEQ     cr4
+        TSTA
+        BEQ     cr5
+        LDB     B,X
+        BRA     cr5
+cr4     TSTA
+        BNE     cr5
+        LDB     #7
+        CLRA
+        BRA     cr6
+cr5     LDA     #$FF
+cr6     STB     KM3
+        STA     FV
+        RTS
+
+fcol    FCB     0,1,4,5,2,3,6,7,7,1,4,5,2,3,6,7
+ktab    FCB     $38,$31,$2A,$23,$1C,$15,$0E,$07

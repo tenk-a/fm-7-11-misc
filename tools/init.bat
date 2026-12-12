@@ -1,0 +1,6 @@
+@echo off
+rem init.bat: copy the host tools (Windows, Linux, macOS) in tools\*\bin into cmds\ of the root
+setlocal
+cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = [IO.Path]::GetFullPath((Join-Path (Get-Location) '..\cmds')); New-Item -ItemType Directory -Force $d | Out-Null; $n = 0; $got = @{}; foreach ($f in Get-ChildItem -File -Path '*\bin\*','*\bin\HOST\*') { if ($f.DirectoryName -eq $d -or $f.FullName -like '*\DrivewireBoisy\*' -or $f.BaseName -match 'test$') { continue }; $b = [IO.File]::ReadAllBytes($f.FullName); if ($b.Length -lt 64) { continue }; $m = [BitConverter]::ToString($b, 0, 4); if ($m -notmatch '^(7F-45-4C-46|CF-FA-ED-FE|CE-FA-ED-FE|FE-ED-FA-CF|FE-ED-FA-CE|CA-FE-BA-BE)$') { if ($b[0] -ne 0x4D -or $b[1] -ne 0x5A) { continue }; $o = [BitConverter]::ToInt32($b, 60); if ($o -le 0 -or $o + 4 -gt $b.Length -or $b[$o] -ne 0x50 -or $b[$o+1] -ne 0x45 -or $b[$o+2] -ne 0 -or $b[$o+3] -ne 0) { continue } }; if ($got.ContainsKey($f.Name)) { Write-Host ('init.bat: ' + $f.FullName + ': ' + $f.Name + ' already taken'); continue }; $got[$f.Name] = 1; Copy-Item $f.FullName $d -Force; Write-Host $f.FullName.Substring((Get-Location).Path.Length + 1); $n++ }; Write-Host ($n.ToString() + ' tools -> cmds')"
+if errorlevel 1 exit /b 1

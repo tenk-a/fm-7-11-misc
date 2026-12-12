@@ -1,0 +1,31 @@
+;======== axfm.def: the part of ax.def for the FM-11 (appended to vzibmj.def) ========
+
+* E ���̑�
+
+10	"$(08,09,0A,0B,0D,0C,20,20,1E,1B,1F)"
+11	������ʷ�������׾��Ķ��û����߫���̱������
+
+;======== End of axfm.def ========
+
+;======== colours: white on black (bar = reverse) ========
+* Options
+An$07			;text
+Ac$03			;CR,TAB,EOF (cyan)
+Al$02			;line numbers (green)
+Ah$70			;block
+As$70			;status bar
+Ao$70			;status bar(console)
+Ar$70			;status bar(RO)
+Am$07			;message
+Ab$07			;menu border
+At$07			;menu title
+Aw$07			;menu text
+Af$0F			;first letter
+Ai$70			;selection bar
+Aj$07			;help menu
+Ak$07			;2-stroke key
+Au$70			;filer cursor
+Ap$70
+Ad$07
+Av$07
+Ae$03

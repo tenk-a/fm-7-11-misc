@@ -1,0 +1,4 @@
+mkdir -p ../bin ../build/inc/os9 ../build/inc/common
+cp ../../common/src/zipmem.h ../build/inc/common/zipmem.h
+gcc -Wall -O2 -o ../bin/os9img2file -I ../build/inc/os9 os9img2file.c
+chmod 777 ../bin/os9img2file

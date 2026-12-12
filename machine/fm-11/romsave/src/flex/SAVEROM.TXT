@@ -1,0 +1,171 @@
+ NAM SAVEROM
+ PRAGMA forwardrefmax
+*******************************************
+* SAVEROM - save the ROMs of a Fujitsu FM-11 (6809 mode) to a FLEX file
+*
+*   SAVEROM B file    boot ROM (4096 bytes), e.g. SAVEROM B 1.BOOT_11.ROM
+*   SAVEROM S file    sub system monitor ROM (20480 bytes),
+*                     e.g. SAVEROM S 1.SUBSYS11.ROM
+*
+* Boot ROM: it is visible at $5000-$5FFF while bit 0 of $FD93 is 0 (the
+* system has set it to 1, RAM).  The tool copies it to RAM with the
+* interrupts masked and switches it off again.
+*
+* Sub ROM ($B000-$FFFF of the sub CPU): the sub monitor has the
+* maintenance command of the FM-7 sub monitor (command $3F, the string
+* "YAMAUCHI", then $91 source, destination, count and $90) which copies sub
+* CPU memory to the sub RAM: 64 bytes at $9FC0, the shared RAM $FCC0 of the
+* main CPU.  Used 320 times.
+*
+* Use an empty disk for the files: the program needs 24 KB of RAM at $6000.
+*******************************************
+FCB EQU $C840
+GETFIL EQU $CD2D
+SETEXT EQU $CD33
+NXTCH EQU $CD27
+PSTRNG EQU $CD1E
+PCRLF EQU $CD24
+RPTERR EQU $CD3F
+WARMS EQU $CD03
+FMS EQU $D406
+SUBCTL EQU $FD05
+ROMSW EQU $FD93
+SHRAM EQU $FC80
+CHUNK EQU $FCC0 the 64 bytes the sub CPU copies
+BUF EQU $6000
+ ORG $C100
+SAVEROM BRA START
+VN FCB 1
+START JSR NXTCH mode letter
+ ANDA #$DF upper case
+ STA MODE
+ CMPA #'B
+ BEQ NAME
+ CMPA #'S
+ LBNE USAGE
+NAME LDX #FCB
+ JSR GETFIL
+ LBCS USAGE
+ CLRA default extension: BIN
+ JSR SETEXT
+ LDA #2 open for write
+ STA ,X
+ JSR FMS
+ LBNE ERROR
+ LDA #$FF binary: no space compression
+ STA 59,X
+ LDA MODE
+ CMPA #'B
+ LBEQ BOOT
+* ---- sub ROM
+ LDX #$B000
+ STX SRC
+SUB1 LBSR SUBHLT sub CPU idle, then halted
+ LDX #SHRAM
+ CLR ,X
+ CLR 1,X
+ LEAX 2,X
+ LEAY CMDTAB,PCR
+ LDB #CMDLEN
+SUB2 LDA ,Y+
+ STA ,X+
+ DECB
+ BNE SUB2
+ LDD SRC patch the source address
+ STD SHRAM+12
+ CLR SUBCTL run
+ LBSR SUBHLT wait until done
+ LDX #CHUNK copy the 64 bytes
+ LDY #BUF
+ LDB #64
+SUB3 LDA ,X+
+ STA ,Y+
+ DECB
+ BNE SUB3
+ LDA #$80 acknowledge, and make the command a harmless PUT
+ STA SHRAM
+ LDA #$03
+ STA SHRAM+2
+ CLR SHRAM+3
+ CLR SUBCTL
+ LDX #BUF
+ LDD #64
+ LBSR WRITE
+ LDD SRC
+ ADDD #64
+ STD SRC
+ LBNE SUB1 wraps to 0 after $FFC0
+ LBRA CLOSE
+* ---- boot ROM
+BOOT PSHS CC
+ ORCC #$50
+ CLR ROMSW boot ROM on
+ LDX #$5000
+ LDY #BUF
+BOOT1 LDD ,X++
+ STD ,Y++
+ CMPX #$6000
+ BNE BOOT1
+ LDA #1
+ STA ROMSW boot ROM off
+ PULS CC
+ LDX #BUF
+ LDD #4096
+ LBSR WRITE
+CLOSE LDX #FCB
+ LDA #4
+ STA ,X
+ JSR FMS
+ LBNE ERROR
+ LDX #DONE
+ JSR PSTRNG
+ JMP WARMS
+USAGE LDX #USEMSG
+ JSR PSTRNG
+ JMP WARMS
+ERROR JSR RPTERR
+ LDX #FCB
+ LDA #4
+ STA ,X
+ JSR FMS
+ JMP WARMS
+* wait until the sub CPU is not busy, then halt it
+SUBHLT LDA SUBCTL
+ BMI SUBHLT
+ LDA #$80
+ STA SUBCTL
+SUBH2 LDA SUBCTL
+ BPL SUBH2
+ RTS
+* write D bytes from X to the file
+WRITE STX PTR
+ STD CNT
+WRITE1 LDX PTR
+ LDA ,X+
+ STX PTR
+ LDX #FCB
+ CLR ,X
+ JSR FMS
+ BNE ERROR1
+ LDD CNT
+ SUBD #1
+ STD CNT
+ BNE WRITE1
+ RTS
+ERROR1 LEAS 2,S drop the return address of WRITE
+ BRA ERROR
+MODE FCB 0
+SRC FDB 0
+PTR FDB 0
+CNT FDB 0
+CMDTAB FCB $3F,$59,$41,$4D,$41,$55,$43,$48,$49
+ FCB $91
+ FDB $B000,$9FC0,$0040
+ FCB $90
+CMDEND EQU *
+CMDLEN EQU CMDEND-CMDTAB
+DONE FCC /SAVED/
+ FCB 4
+USEMSG FCC /USE: SAVEROM B FILE (BOOT ROM) OR SAVEROM S FILE (SUB ROM)/
+ FCB 4
+ END SAVEROM

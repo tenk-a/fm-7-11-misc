@@ -1,0 +1,18 @@
+NOWAIT
+sleep 45
+type dwterm /n1
+sleep 15
+type dw disk show
+sleep 40
+shot dwdisk
+type ATZ
+sleep 40
+shot atz
+type ATDT127.0.0.1:6896
+sleep 60
+shot dial
+type hello world
+sleep 60
+shot hello
+PAUSE
+STA

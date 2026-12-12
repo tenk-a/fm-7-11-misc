@@ -1,0 +1,18 @@
+NOWAIT
+sleep 45
+type date -t
+sleep 15
+shot time
+type dir /x0
+sleep 30
+shot dir
+type copy /dd/CMDS/shell /x0/shellx
+sleep 90
+type cmp /dd/CMDS/shell /x0/shellx
+sleep 60
+shot cmp
+type dcheck /x0
+sleep 120
+shot dcheck
+PAUSE
+STA

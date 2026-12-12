@@ -1,0 +1,47 @@
+; AFE1.S09 - which bits of $AFE1 switch on the "byte zero write" (the planes not selected get 0 with the write)?
+; For each value: a block (10 bytes x 16 rasters) is filled white (all planes), then FFh is written to its first 5 bytes with $AFE1 = the value.
+; The left half stays white when the other planes are not zeroed; it turns into the colour of the selected planes when they are.
+        ORG     $9700
+        LDU     #vals
+        LDY     #0
+        LDB     #9
+loop    PSHS B
+        LDA     #7
+        STA     $AFE1
+        TFR     Y,X
+        LDB     #16
+        LDA     #$FF
+pr      STA     ,X
+        STA     1,X
+        STA     2,X
+        STA     3,X
+        STA     4,X
+        STA     5,X
+        STA     6,X
+        STA     7,X
+        STA     8,X
+        STA     9,X
+        LEAX    80,X
+        DECB
+        BNE     pr
+        LDA     ,U+
+        STA     $AFE1
+        TFR     Y,X
+        LDB     #16
+        LDA     #$FF
+wr      STA     ,X
+        STA     1,X
+        STA     2,X
+        STA     3,X
+        STA     4,X
+        LEAX    80,X
+        DECB
+        BNE     wr
+        LEAY    1280,Y
+        PULS    B
+        DECB
+        BNE     loop
+        LDA     #7
+        STA     $AFE1
+        RTS
+vals    FCB     $01,$09,$11,$21,$41,$81,$71,$F9,$F1

@@ -1,0 +1,157 @@
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include <bios.h>
+#include <dos.h>
+#include <i86.h>
+#include <stdint.h>
+#include "dsk.h"
+
+int hw_status;
+
+int hw_write_ok(Geo const* g)
+{
+    return !(g->cyl <= 42 && g->spt * g->ss < 6000);
+}
+void hw_set_dstep(int on) { (void)on; }
+
+static int p_drv;
+static uint8_t far *p_ddpt;
+static uint8_t p_save[11];
+static int p_saved;
+static int p_spt;
+
+static uint8_t const ddpt_param[3][11] = {
+    {0xdf, 0x02, 0x25, 0x01, 0x1a, 0x1b, 0xff, 0x36, 0xf6, 0x0f, 0x08},
+    {0xdf, 0x02, 0x25, 0x02, 0x0F, 0x2a, 0xff, 0x54, 0xf6, 0x0f, 0x08},
+    {0xdf, 0x02, 0x25, 0x03, 0x08, 0x35, 0xff, 0x74, 0xf6, 0x0f, 0x08}
+};
+
+void hw_set_da(int da) { p_drv = da; }
+
+static void ddpt_set(Geo const* g)
+{
+    int k = g->ss == 256 ? 0 : g->ss == 512 ? 1 : 2, i;
+    if (!p_ddpt) {
+        unsigned far *v = (unsigned far *)MK_FP(0, 0x78);
+        p_ddpt = (uint8_t far *)MK_FP(v[1], v[0]);
+    }
+    if (!p_saved) {
+        for (i = 0; i < 11; ++i) p_save[i] = p_ddpt[i];
+        p_saved = 1;
+    }
+    for (i = 0; i < 11; ++i) p_ddpt[i] = ddpt_param[k][i];
+    p_ddpt[4] = (uint8_t)g->spt;
+    p_spt = g->spt;
+}
+
+int hw_open(char const* drv, Geo const* want)
+{
+    struct diskinfo_t di;
+    p_drv = (tolower((uint8_t)drv[0]) - 'a') & 1;
+    if (want) ddpt_set(want);
+    memset(&di, 0, sizeof(di));
+    di.drive = p_drv;
+    _bios_disk(_DISK_RESET, &di);
+    return 0;
+}
+
+int hw_select(char const* drv)
+{
+    p_drv = (tolower((uint8_t)drv[0]) - 97) & 1;
+    return 0;
+}
+
+int hw_default_boot(Geo const* g)
+{
+    (void)g;
+    return 0;
+}
+
+void hw_close(void)
+{
+    int i;
+    if (p_saved) for (i = 0; i < 11; ++i) p_ddpt[i] = p_save[i];
+    p_saved = 0;
+}
+
+static int io(unsigned cmd, int c, int h, int r, int n, void *buf)
+{
+    struct diskinfo_t di;
+    di.drive = p_drv; di.head = h; di.track = c; di.sector = r;
+    di.nsectors = n; di.buffer = buf;
+    hw_status = (int)((_bios_disk(cmd, &di) >> 8) & 0xff);
+    return hw_status;
+}
+
+int hw_read(int c, int h, int r, int ss, void *buf)  { (void)ss; return io(_DISK_READ, c, h, r, 1, buf); }
+int hw_write(int c, int h, int r, int ss, void const* buf) { (void)ss; return io(_DISK_WRITE, c, h, r, 1, (void *)buf); }
+
+int hw_wprot(void)
+{
+    static uint8_t sec[1024];
+    if (io(_DISK_READ, 0, 0, 1, 1, sec)) return 0;
+    return io(_DISK_WRITE, 0, 0, 1, 1, sec) == 3;
+}
+
+int hw_read_trk(int c, int h, int first, int nsec, int ss, void *buf)
+{
+    (void)c; (void)h; (void)first; (void)nsec; (void)ss; (void)buf;
+    return -1;
+}
+
+int hw_write_trk(int c, int h, int first, int nsec, int ss, void const* buf)
+{
+    (void)c; (void)h; (void)first; (void)nsec; (void)ss; (void)buf;
+    return -1;
+}
+
+int hw_format(int c, int h, int nsec, uint8_t const* ids, int ss)
+{
+    Geo g;
+    g.b0 = 0; g.cyl = 80; g.heads = 2; g.spt = nsec; g.ss = ss;
+    ddpt_set(&g);
+    return io(_DISK_FORMAT, c, h, 1, nsec, (void *)ids);
+}
+
+int hw_fmt_prep(void)
+{
+    return 0;
+}
+
+int hw_probe(Geo *g)
+{
+    static char const* const cand[] = {"", "2hd1024", "1440", "1200", "720", "360", 0};
+    uint8_t* buf = dsk_trkbuf(1024);
+    int i, rc = -1;
+    Geo hint = *g;
+    if (!buf) return -1;
+    for (i = 0; rc && cand[i]; ++i) {
+        if (i == 0) {
+            if (geo_check(&hint)) continue;
+            *g = hint;
+        } else
+            geo_preset(cand[i], g);
+        ddpt_set(g);
+        if (hw_read(0, 0, 1, g->ss, buf) == 0 &&
+            hw_read(0, 0, g->spt, g->ss, buf) == 0 &&
+            hw_read(g->cyl - 1, 1, g->spt, g->ss, buf) == 0)
+            rc = 0;
+    }
+    dsk_trkfree(buf);
+    return rc;
+}
+
+int hw_drive_kind(void)
+{
+    union REGS r;
+    r.h.ah = 8;
+    r.h.dl = (uint8_t)p_drv;
+    int86(0x13, &r, &r);
+    if (r.x.cflag) return 0;
+    switch (r.h.bl) {
+    case 1: case 2: return 1;
+    case 3: case 4: case 5: case 6: return 2;
+    }
+    return 0;
+}

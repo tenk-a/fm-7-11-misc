@@ -1,0 +1,36 @@
+# NitrOS-9 EOU: load the Becker dwio and /N, then dw, telnet, inetd
+sleep 15
+keys 5
+sleep 55
+type chd /dd/modules/6809l2/modules/scf
+type del /dd/dwmods
+type merge ../rbf/dwio_becker.sb scdwv.dr n_scdwv.dd n1_scdwv.dd n2_scdwv.dd n3_scdwv.dd n4_scdwv.dd n5_scdwv.dd n6_scdwv.dd >/dd/dwmods
+sleep 5
+type chd /dd
+type attr /dd/dwmods e pe
+type load /dd/dwmods
+sleep 5
+shot load
+type dw disk show
+sleep 10
+type dw net show
+sleep 10
+shot dw
+type telnet 127.0.0.1:6896
+sleep 10
+type hello, telnet
+sleep 8
+shot telnet
+host kill $(cat echo.pid)
+sleep 8
+shot closed
+host "$BIN/dwtest" --echo $E > echo2.log 2>&1 & echo $! > echo.pid
+type inetd&
+sleep 15
+host (sleep 4; printf '\r'; sleep 8; printf 'echo inetd ok\r'; sleep 5; printf 'procs\r'; sleep 6; printf 'ex\r'; sleep 4) | nc -q 2 127.0.0.1 6809 > telnet.log 2>&1 &
+sleep 16
+type dw net show
+sleep 6
+shot netshow
+sleep 15
+shot inetd

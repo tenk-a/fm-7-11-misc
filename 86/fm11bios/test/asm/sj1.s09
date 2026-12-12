@@ -1,0 +1,78 @@
+; SJ1.S09 - a drawing engine for the sub CPU graphic screen (640x400, 3 planes, 80 bytes per raster; a text cell = 8x16 = 1 byte x 16 rasters)
+; called with JSR $9400.  It runs the operations at $9FA0 (the shared RAM +20h) up to a 00:
+;   01 col row hi lo       a kanji 16x16 (2 cells) from the kanji ROM, pattern number hi:lo (12 bits)
+;   02 col row n           clear n cells (16 rasters)
+;   04 col row b0..b15     an 8x16 bitmap in one cell (the IBM line-drawing characters)
+; Workspace: $9602 col, $9603 row, $9604 n, $9606 rasters
+        ORG     $9400
+start   LDA     #$07
+        STA     $AFE1           ; write all three planes (white; the planes of the other colours are cleared)
+        LDX     #$9FA0
+next    LDA     ,X+
+        BEQ     done
+        CMPA    #1
+        BEQ     kanji
+        CMPA    #2
+        BEQ     clear
+        CMPA    #4
+        BEQ     bitmap
+done    RTS
+; Y = row * 1280 + col
+calc    LDA     $9603
+        LDB     #5
+        MUL
+        TFR     B,A
+        CLRB
+        ADDB    $9602
+        TFR     D,Y
+        RTS
+kanji   LDA     ,X+
+        STA     $9602
+        LDA     ,X+
+        STA     $9603
+        JSR     calc
+        LDA     ,X+
+        STA     $AFF4
+        LDA     ,X+
+        STA     $AFF5
+        LDA     #16
+        STA     $9606
+kras    LDA     $AFF6
+        STA     ,Y
+        LDA     $AFF7
+        STA     1,Y
+        LEAY    80,Y
+        DEC     $9606
+        BNE     kras
+        LBRA    next
+clear   LDA     ,X+
+        STA     $9602
+        LDA     ,X+
+        STA     $9603
+        LDA     ,X+
+        STA     $9604
+        JSR     calc
+        LDA     #16
+        STA     $9606
+cras    TFR     Y,U
+        LDB     $9604
+cell    CLR     ,U+
+        DECB
+        BNE     cell
+        LEAY    80,Y
+        DEC     $9606
+        BNE     cras
+        LBRA    next
+bitmap  LDA     ,X+
+        STA     $9602
+        LDA     ,X+
+        STA     $9603
+        JSR     calc
+        LDA     #16
+        STA     $9606
+bras    LDA     ,X+
+        STA     ,Y
+        LEAY    80,Y
+        DEC     $9606
+        BNE     bras
+        LBRA    next

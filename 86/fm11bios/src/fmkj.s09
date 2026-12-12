@@ -1,0 +1,150 @@
+; FMKJ.S09 - sub CPU kanji drawing engine (JSR $9600)
+
+        ORG     $9600
+start   LDX     #$9F8F
+next    LDA     ,X+
+        BEQ     done
+        DECA
+        BEQ     kanji
+        DECA
+        LBEQ    clear
+        DECA
+        LBEQ    scrl
+        DECA
+        LBEQ    gcopy
+done    RTS
+
+calc    LDD     ,X++
+        EXG     A,B
+        STA     $9B51
+        LSLA
+        LSLA
+        ADDA    $9B51
+        TFR     D,Y
+        RTS
+
+kanji   BSR     calc
+        LDD     ,X++
+        STD     $AFF4
+        LDA     ,X+
+        TFR     A,B
+        ANDA    #7
+        BNE     kcol
+        LDA     #7
+kcol    STA     $AFE1
+        LDA     #8
+        STA     $9B54
+        TSTB
+        BMI     krev
+kras    LDD     $AFF6
+        STD     ,Y
+        LDD     $AFF6
+        STD     80,Y
+        LEAY    160,Y
+        DEC     $9B54
+        BNE     kras
+        BRA     next
+krev    LDD     $AFF6
+        COMA
+        COMB
+        STD     ,Y
+        LDD     $AFF6
+        COMA
+        COMB
+        STD     80,Y
+        LEAY    160,Y
+        DEC     $9B54
+        BNE     krev
+        JMP     next
+
+clear   BSR     calc
+        LDB     ,X+
+        CMPB    #80
+        BEQ     crow
+        STB     $9B55
+        LDA     #7
+        STA     $AFE1
+        LDA     #16
+        STA     $9B54
+cras    LDB     $9B55
+        LEAU    ,Y
+        CLRA
+cell    STA     ,U+
+        DECB
+        BNE     cell
+        LEAY    80,Y
+        DEC     $9B54
+        BNE     cras
+        JMP     next
+crow    LEAU    1280,Y
+        TFR     Y,D
+        BRA     blast
+
+scrl    LDD     ,X++
+        STD     $9087
+        STD     $AFE8
+        STD     $AFEA
+        LDA     #25
+        SUBA    ,X+
+        LDB     #5
+        MUL
+        TFR     B,A
+        CLRB
+        LDU     #32000
+blast   STD     $9B58
+        STX     $9B56
+        LDA     #7
+        STA     $AFE1
+        CLRA
+        CLRB
+        TFR     D,X
+        TFR     D,Y
+bl      PSHU    D,X,Y
+        PSHU    D,X,Y
+        PSHU    X,Y
+        CMPU    $9B58
+        BNE     bl
+        LDX     $9B56
+        JMP     next
+
+gcopy   LDD     ,X++
+        STX     $9B56
+        STB     $9B55
+        LDB     #5
+        MUL
+        STB     $9B58
+        LDA     $9B55
+        LDB     #5
+        MUL
+        STB     $9B5A
+        CLR     $9B59
+        CLR     $9B5B
+        LDX     #pln
+gp      LDA     ,X+
+        BEQ     gpe
+        STA     $AFE1
+        STX     $9B5C
+        LDU     $9B58
+        LDY     $9B5A
+        LEAX    1280,U
+        STX     $9B5E
+gm      PULU    D,X
+        STD     ,Y
+        STX     2,Y
+        PULU    D,X
+        STD     4,Y
+        STX     6,Y
+        PULU    D,X
+        STD     8,Y
+        STX     10,Y
+        PULU    D,X
+        STD     12,Y
+        STX     14,Y
+        LEAY    16,Y
+        CMPU    $9B5E
+        BNE     gm
+        LDX     $9B5C
+        BRA     gp
+gpe     LDX     $9B56
+        JMP     next
+pln     FCB     $31,$6A,$9C,0

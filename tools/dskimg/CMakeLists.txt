@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.20)
+project(pc98dskimg C)
+
+# DSKIMG_TARGET: PC98 | PCAT | FM11 (16bit DOS, Open Watcom small model) | HOST (file-backed test build)
+set(DSKIMG_TARGET "PC98" CACHE STRING "PC98, PCAT, FM11 or HOST")
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/${DSKIMG_TARGET})
+foreach(c DEBUG RELEASE MINSIZEREL RELWITHDEBINFO)
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${c} ${CMAKE_SOURCE_DIR}/bin/${DSKIMG_TARGET})
+endforeach()
+
+string(TOLOWER ${DSKIMG_TARGET} hw)
+set(common src/dskcore.c src/track.c src/hw_${hw}.c)
+
+add_executable(dskimg_r src/dskimg_r.c src/deflate.c src/zipfile.c ${common})
+add_executable(dskimg_w src/dskimg_w.c src/inflate.c src/zipfile.c ${common})
+add_executable(dskcpy src/dskcpy.c ${common})
+add_executable(dskfmt src/dskfmt.c src/mkfs.c ${common})
+if(DSKIMG_TARGET STREQUAL "FM11")
+  target_sources(dskfmt PRIVATE src/sys.c)
+endif()
+
+if(DSKIMG_TARGET STREQUAL "HOST")
+  if(MSVC)
+    set_property(TARGET dskimg_r dskimg_w dskcpy dskfmt PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+  endif()
+elseif(CMAKE_C_COMPILER_ID STREQUAL "OpenWatcom")
+  foreach(t dskimg_r dskimg_w dskcpy dskfmt)
+    target_compile_options(${t} PRIVATE -bt=dos -ms -ox)
+    target_compile_definitions(${t} PRIVATE ${DSKIMG_TARGET})
+    target_link_options(${t} PRIVATE -bt=dos -ms -k4096)
+  endforeach()
+endif()

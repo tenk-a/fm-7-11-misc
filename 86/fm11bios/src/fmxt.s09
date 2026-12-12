@@ -1,0 +1,109 @@
+; FMXT.S09 - sub CPU text transfer routine (JSR $9800)
+
+        ORG     $9800
+start   LDU     #$9F8F
+        LDY     #$9900
+run     LDB     ,U+
+        BEQ     done
+        CMPB    #$FE
+        BHI     copy
+        BEQ     fill
+        LDX     ,U++
+        CLRA
+        ASLB
+        ROLA
+        LEAY    D,U
+        STY     cend+2
+        LEAX    -2,X
+        TFR     X,D
+        PSHS    U
+        SUBD    ,S++
+        STD     cst+2
+        LDX     #$9980
+        LDY     #$9A80
+cell    PULU    A,B
+        EORA    #$80
+        EORB    #$80
+        LDA     A,X
+        LDB     B,Y
+cst     STD     $7FFF,U
+cend    CMPU    #$7FFF
+        BNE     cell
+        LDY     #$9900
+        BRA     run
+done    RTS
+
+fill    LDA     ,U+
+        STA     $9B00
+        LDX     ,U++
+        CLRA
+        LDB     ,U+
+        LDA     D,Y
+        STA     $9B02
+        LDA     #1
+        LDB     ,U+
+        LDB     D,Y
+        LDA     $9B02
+fl      STD     ,X++
+        DEC     $9B00
+        BNE     fl
+        BRA     run
+
+copy    LDX     ,U++
+        LDY     ,U++
+        LDD     ,U++
+        STD     $9B00
+        LDD     ,U++
+        STD     $9B06
+        STU     $9B04
+        TSTA
+        BNE     rw
+        CMPB    $9B00
+        BNE     rw
+        LDA     $9B01
+        MUL
+        LEAU    D,X
+        STU     $9B02
+        TFR     X,U
+cp      PULU    D,X
+        STD     ,Y
+        STX     2,Y
+        PULU    D,X
+        STD     4,Y
+        STX     6,Y
+        PULU    D,X
+        STD     8,Y
+        STX     10,Y
+        PULU    D,X
+        STD     12,Y
+        STX     14,Y
+        LEAY    16,Y
+        CMPU    $9B02
+        BNE     cp
+        BRA     cpx
+rw      PSHS    X,Y
+        LEAU    ,X
+        LDB     $9B00
+        LSRB
+        LSRB
+        STB     $9B08
+        BEQ     r2
+r4      PULU    D,X
+        STD     ,Y++
+        STX     ,Y++
+        DEC     $9B08
+        BNE     r4
+r2      LDA     $9B00
+        BITA    #2
+        BEQ     r3
+        LDD     ,U
+        STD     ,Y
+r3      PULS    X,Y
+        LDD     $9B06
+        LEAX    D,X
+        LEAY    D,Y
+        DEC     $9B01
+        BNE     rw
+cpx     LDU     $9B04
+        LDY     #$9900
+        JMP     run

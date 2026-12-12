@@ -1,10 +1,11 @@
 thirdparty/*
 !thirdparty/*.md
+tools/kkdic/thirdparty/canna
 dist
 !dist/*.md
 uploadpack
 !uploadpack/*.md
-package
+/package/
 cmds/*
 !cmds/*.*
 cmds/*.exe
