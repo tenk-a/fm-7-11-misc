@@ -8,12 +8,13 @@ OS の移植、そのためのツール、ディスクイメージをソース�
 
 ## 移植や作成物
 
-| 内容                                                          | 作る環境       |
-|---------------------------------------------------------------|----------------|
-| [MS-DOS 4.0 for FM-11](https://github.com/tenk-a/MS-DOS)      | Windows        |
-| [Enhanced DR-DOS for FM-11](https://github.com/tenk-a/edrdos) | Windows        |
-| [かな漢字変換](86/kkfep/README.md) for DOS                    | Windows        |
-| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md)  ディスクイメージの操作、DriveWire のホスト他 | Windows, Linux | 
+| 内容                                                          | バイナリ | ビルド環境     |
+|---------------------------------------------------------------|----------|----------------|
+| [MS-DOS 4.0 for FM-11](https://github.com/tenk-a/MS-DOS)      | [Release](https://github.com/tenk-a/MS-DOS/releases) | Windows        |
+| [Enhanced DR-DOS for FM-11](https://github.com/tenk-a/edrdos) | [Release](https://github.com/tenk-a/edrdos/releases) | Windows        |
+| [かな漢字変換](86/kkfep/README.md) for DOS                    | (各osに含) | Windows        |
+| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md)  ディスクイメージの操作、DriveWire のホスト他 | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Windows, Linux |
+
 
 対象ごとの作り方は、下のそれぞれの節。
 
