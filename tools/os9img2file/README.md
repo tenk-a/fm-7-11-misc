@@ -34,7 +34,7 @@ os9img2file get  [option] [get-option] IMAGE    中のファイルを全部取�
 
 - IMAGE は生イメージ、D88 / D77、zip (イメージ + `.imh` + `.imi`)。
   同じ場所に IMAGE.imh、IMAGE.imi があれば、指定しなくても使う。
-  `.imh` と `.imi` は `dskimg_r` が実機のディスクを読むときに作る。
+  `.imh` は、読めないセクタがあったときに `dskimg_r` が作る。
 - LSN 0 の位置は、`.imi` の `[volume] offset` にあればそこ。
   無ければ 0、32、39、52 セクタ目のうち、LSN 0 の中身 (総セクタ数など) が
   イメージに合う所を使う (39 は FM-11 の 2HD)。

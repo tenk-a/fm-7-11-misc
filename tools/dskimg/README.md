@@ -121,7 +121,7 @@ IPL と IO.SYS、MSDOS.SYS を書き、COMMAND.COM を写す (日付も元のま
 
 読めなかったセクタは、img なら同じ名前の `.imh` に、d88 系なら
 セクタの状態に残す。`-z` のときは zip に一緒に入れる。
-`.imh` は `msdosImg2file` と `os9img2file` が読む (`tools/README.md`)。
+`.imh` は `msdosImg2file` と `os9img2file` が読む。
 
 16 ビットの版は、読んだトラックを空きメモリにためてからまとめて書く。
 読み書きの遅い所 (DriveWire のドライブなど) でもモーターが止まりにくい。

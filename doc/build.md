@@ -61,11 +61,11 @@ cmds\all.bat
 `dist\fm11bs\` のイメージと `cmds\` のツールに説明の文書を足して、
 `package\` に置く。
 
-| 7z                     | 中身                                                   |
-|------------------------|--------------------------------------------------------|
-| `fm11bs-msdos4.7z`     | MS-DOS 4.0 のイメージ、`README.md`、`MANUAL.md`        |
-| `fm11bs-edrdos.7z`     | EDR-DOS のイメージ、`README.md`                        |
-| `fm-7-11-misc-cmds.7z` | `cmds\` の Windows 用のツール、DOS 用の dskimg、説明   |
+| 7z                     | 中身                                                 |
+|------------------------|------------------------------------------------------|
+| `fm11bs-msdos4.7z`     | MS-DOS 4.0 のイメージ、`README.md`、`MANUAL.md`      |
+| `fm11bs-edrdos.7z`     | EDR-DOS のイメージ、`README.md`                      |
+| `fm-7-11-misc-cmds.7z` | `cmds\` の Windows 用のツール、DOS 用の dskimg、説明 |
 
 - 7z は Windows 付属の `tar.exe` で作る。
 - イメージの 7z に入れるのは、2HD の `xtdv` `wddv` `base` `dwbt` と
@@ -74,10 +74,13 @@ cmds\all.bat
 - `fm-7-11-misc-cmds.7z` の中身は、先に `dist\fm-7-11-misc-cmds\` に集める。
 - DOS 用の dskimg は、`tools\dskimg\bin\` の `FM11` `PC98` `PCAT` を
   同じ名前のフォルダで入れる。
-- ツールの説明は、`tools\` の各フォルダの `README.md` を
-  `フォルダ名.md` の名前で入れる。ライセンス名は各 md に 1 行で書き、
-  ライセンス文は `tools\LICENSE` の 1 つにまとめる。
-  `tools\README.md` と `tools\LICENSE` はそのままの名前で入れる。
+- `fm-7-11-misc-cmds.7z` に入れる説明は、元のフォルダの `README.md` の隣に
+  ある `README_dist.md` を写す。`tools\README_dist.md` は `README.md`、
+  `tools\フォルダ名\README_dist.md` は `フォルダ名.md` の名前になる。
+  7z を使う人だけに向けて書く。
+  使い方を変えたときは、隣の `README.md` と両方を直す。
+- ライセンス名は各 md に 1 行で書き、ライセンス文は `tools\LICENSE` の
+  1 つにまとめる。`tools\LICENSE` はそのままの名前で入れる。
 
 ### setup
 
@@ -96,8 +99,9 @@ cmds\all.bat
 次の順に作る。
 
 1. ホスト側のツール: `tools\mkdwdisk`、`tools\imgtod77`、
-   `tools\msdosImg2file`、`tools\drivewire-svr` (DriveWire のホスト)、
-   `tools\kkdic` (辞書も)、`tools\dskimg` (FM-11 用)。
+   `tools\msdosImg2file`、`tools\os9img2file`、
+   `tools\drivewire-svr` (DriveWire のホスト)、`tools\kkdic` (辞書も)、
+   `tools\dskimg` (FM-11、PC-98、PC/AT、Windows 用)。
    できた `.exe` は `cmds\` に集まる (`tools\init.bat`)。
 2. `86\fm11bios`、`machine\fm-11\romsave`、`86\infozip`、`86\kkfep`。
 3. MS-DOS 4.0 本体、Shift-JIS 対応の MSDOS.SYS と COMMAND.COM、

@@ -25,9 +25,13 @@ set C=dist\%P%
 if not exist cmds\*.exe (echo package.bat: no cmds\*.exe, run build.bat first& exit /b 1)
 if exist %C% rmdir /s /q %C%
 mkdir %C%
-copy /y tools\README.md %C%\README.md >nul
+copy /y tools\README_dist.md %C%\README.md >nul
+if errorlevel 1 (echo package.bat: no tools\README_dist.md& exit /b 1)
 copy /y tools\LICENSE %C%\LICENSE >nul
-for %%T in (dskimg msdosImg2file os9img2file mkdwdisk drivewire-svr imgtod77 kkdic) do call :tool %%T
+for %%T in (dskimg msdosImg2file os9img2file mkdwdisk drivewire-svr imgtod77 kkdic) do (
+    call :tool %%T
+    if errorlevel 1 exit /b 1
+)
 for %%V in (FM11 PC98 PCAT) do (
     call :dos %%V
     if errorlevel 1 exit /b 1
@@ -44,8 +48,9 @@ for %%E in (tools\%1\bin\*.exe tools\%1\bin\HOST\*.exe) do if exist cmds\%%~nxE 
     copy /y cmds\%%~nxE %C%\ >nul
     set HIT=1
 )
-if not defined HIT (echo package.bat: no exe of tools\%1, skipped& exit /b 0)
-copy /y tools\%1\README.md %C%\%1.md >nul
+if not defined HIT (echo package.bat: no exe of tools\%1, run build.bat first& exit /b 1)
+copy /y tools\%1\README_dist.md %C%\%1.md >nul
+if errorlevel 1 (echo package.bat: no tools\%1\README_dist.md& exit /b 1)
 exit /b 0
 
 :dos

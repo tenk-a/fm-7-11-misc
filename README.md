@@ -5,14 +5,15 @@ OS の移植、そのためのツール、ディスクイメージをソース�
 
 実装や作業は、ほぼほぼ AI (主:Claude code、副:codex) 任せ。
 
-開発ではエミュレータを活用させてもらっている。
 
-## 入っているもの
+## 移植や作成物
 
-| 対象               | 中身                                         | 作る環境       |
-|--------------------|----------------------------------------------|----------------|
-| FM-11 EX/BS (8088) | MS-DOS 4.0、Enhanced DR-DOS (EDR-DOS)        | Windows        |
-| ホスト側のツール   | ディスクイメージの操作、DriveWire のホスト他 | Windows、Linux |
+| 内容                                                          | 作る環境       |
+|---------------------------------------------------------------|----------------|
+| [MS-DOS 4.0 for FM-11](https://github.com/tenk-a/MS-DOS)      | Windows        |
+| [Enhanced DR-DOS for FM-11](https://github.com/tenk-a/edrdos) | Windows        |
+| [かな漢字変換](86/kkfep/README.md) for DOS                    | Windows        |
+| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md)  ディスクイメージの操作、DriveWire のホスト他 | Windows, Linux | 
 
 対象ごとの作り方は、下のそれぞれの節。
 
@@ -161,6 +162,9 @@ Windows へのインストール (PATH やレジストリの変更) はしない
 | FM11.exe     | Nanno-net MIYAZAKI 師匠作. 8088 対応             | [site](http://nanno.bf1.jp/)                 |
 | XM⑪         | Ryu Takegami氏がxm7(PI.氏作)を元に作成. 6809のみ | [site](http://retropc.net/ryu/xm11/xm11.htm) |
 
+## メモ
+
+- 実物を持っていないので、FM-11 に HDD があるということを失念… エミュ向思案TODO
 
 ## ライセンス
 
