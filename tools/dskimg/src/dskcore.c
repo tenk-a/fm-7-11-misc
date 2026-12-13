@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include <stdlib.h>
 #ifdef __I86__
 #include <dos.h>
@@ -184,14 +185,38 @@ void usage_tail(void)
 
 void args_slash(int argc, char **argv)
 {
+#ifdef DSK_UNIX
+    (void)argc; (void)argv;
+#else
     int i;
     for (i = 1; i < argc; ++i)
         if (argv[i][0] == 47 && argv[i][1] && argv[i][1] != 47) argv[i][0] = 45;
+#endif
 }
 
 int is_drive(char const* p)
 {
     return p[0] && p[1] == 58 && !p[2];
+}
+
+int dsk_drive_ok(char const* drv)
+{
+#if defined(PC98)
+    int i, n = 0;
+    if (is_drive(drv) && isalpha((uint8_t)drv[0]) && hw_drive_unit(toupper((uint8_t)drv[0]) - 'A') >= 0) return 1;
+    EPRINTF(stderr, "error: '%s' is not a floppy disk drive (", drv);
+    for (i = 0; i < 26; ++i)
+        if (hw_drive_unit(i) >= 0) EPRINTF(stderr, "%s%c:", n++ ? " " : "", 'A' + i);
+    EPRINTF(stderr, ")\n");
+    return 0;
+#elif defined(__I86__)
+    if (is_drive(drv) && toupper((uint8_t)drv[0]) >= 'A' && toupper((uint8_t)drv[0]) <= DSK_DRV_LAST) return 1;
+    EPRINTF(stderr, "error: '%s' is not a floppy disk drive (A: to %c:)\n", drv, DSK_DRV_LAST);
+    return 0;
+#else
+    (void)drv;
+    return 1;
+#endif
 }
 
 uint32_t geo_bytes(Geo const* g)
@@ -271,7 +296,7 @@ void d88_header(uint8_t *h, Geo const* g)
     memcpy(h, "FM-11 FDD", 9);
 #endif
     h[0x1B] = (uint8_t)((g->cyl <= 42 && g->ss < 1024) ? 0x00
-              : (g->ss == 1024 || g->spt > 16 || g->ss == 512 && g->spt > 9) ? 0x20 : 0x10);
+              : (g->ss == 1024 || g->spt > 16 || (g->ss == 512 && g->spt > 9)) ? 0x20 : 0x10);
     put32(h + 0x1C, D88_HDR + trk0 + trksz * (ntrk - 1));
     for (i = 0; i < ntrk && i < 164; ++i)
         put32(h + 0x20 + i * 4, i ? D88_HDR + trk0 + trksz * (i - 1) : D88_HDR);

@@ -14,6 +14,17 @@
 #define _fmemcpy memcpy
 #endif
 
+#if defined(__unix__) || defined(__APPLE__)
+#include <strings.h>
+#include <sys/stat.h>
+#define DSK_UNIX
+#define stricmp strcasecmp
+#define dsk_mkdir(p) mkdir(p, 0777)
+#else
+#include <direct.h>
+#define dsk_mkdir(p) mkdir(p)
+#endif
+
 #ifdef FM11
 #define TRK_MAX   8192
 #else
@@ -66,6 +77,10 @@ int           parse_boot(char const* opt, int *pseudo);
 void          usage_tail(void);
 void          args_slash(int argc, char **argv);
 int           is_drive(char const* p);
+int           dsk_drive_ok(char const* drv);
+#ifdef PC98
+int           hw_drive_unit(int letter);
+#endif
 int           ss_to_n(int ss);
 char const* path_ext(char const* p);
 int           ext_is(char const* p, char const* ext);
@@ -119,6 +134,11 @@ extern uint32_t dsk_fs_serial;
 
 int  sys_run(int argc, char **argv);
 
+#ifdef PCAT
+#define DSK_DRV_LAST 'B'
+#else
+#define DSK_DRV_LAST 'D'
+#endif
 #if defined(PC98) || defined(FM11)
 #define DSK_OPT_SLOW
 #endif
@@ -127,6 +147,8 @@ int  sys_run(int argc, char **argv);
 #endif
 #ifdef __I86__
 #define DSK_OPT_DA
+#endif
+#if defined(__I86__) || defined(LINUX)
 #define DSK_OPT_IL
 #endif
 #ifdef FM11

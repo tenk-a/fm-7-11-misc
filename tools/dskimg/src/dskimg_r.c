@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include <direct.h>
 #include <malloc.h>
 #include "dsk.h"
 #ifdef __I86__
@@ -27,7 +26,6 @@ static int is_bad(int i)
     return (s_bad[i >> 3] >> (i & 7)) & 1;
 }
 
-#if defined(__I86__) || defined(DSK_BATCH)
 #define OB_MAX   256
 
 static uint8_t far* far* ob_c;
@@ -56,14 +54,7 @@ static int ob_write(uint8_t far* p, unsigned n)
     unsigned w;
     return _dos_write(fileno(o_fp), p, n, &w) == 0 && w == n;
 #else
-    static uint8_t bb[512];
-    unsigned o, k;
-    for (o = 0; o < n; o += k) {
-        k = n - o > sizeof(bb) ? (unsigned)sizeof(bb) : n - o;
-        _fmemcpy(bb, p + o, k);
-        if (fwrite(bb, 1, k, o_fp) != k) return 0;
-    }
-    return 1;
+    return fwrite(p, 1, n, o_fp) == n;
 #endif
 }
 
@@ -114,10 +105,6 @@ static void ob_put(uint8_t const* p, unsigned n)
         p += k; n -= k;
     }
 }
-#else
-static void ob_flush(void) {}
-static void ob_put(uint8_t const* p, unsigned n) { fwrite(p, 1, n, o_fp); }
-#endif
 
 static void sink_file(void *ud, uint8_t const* p, unsigned n)
 {
@@ -171,7 +158,7 @@ static void make_dirs(char const* file)
         if (*p == '/' || *p == '\\') {
             char c = *p;
             *p = 0;
-            mkdir(tmp);
+            dsk_mkdir(tmp);
             *p = c;
         }
     }
@@ -357,6 +344,7 @@ int main(int argc, char **argv)
         else return usage();
     }
     if (!drv) return usage();
+    if (!dsk_drive_ok(drv)) return 1;
     if (g_retry < 1) g_retry = 1;
     if (g_retry > 16) g_retry = 16;
     if (g_out && !strcmp(o_fmt, "img") && (ext_is(g_out, "d88") || ext_is(g_out, "d77") || ext_is(g_out, "d11")))

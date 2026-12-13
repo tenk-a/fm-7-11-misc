@@ -150,7 +150,6 @@ static void write_track(void)
     tk_cnt = 0; tk_len = 0;
 }
 
-#if defined(__I86__) || defined(DSK_BATCH)
 #define Q_MAX 200
 #define Q_HDR (8 + SPT_MAX * 4 + SPT_MAX * 2)
 
@@ -233,10 +232,6 @@ static void flush_track(void)
     dsk_inprog = 1;
     tk_cnt = 0; tk_len = 0;
 }
-#else
-static void write_queue(void) {}
-static void flush_track(void) { write_track(); }
-#endif
 
 static void on_sector(int c, int h, int r, int n, int size, uint8_t const* p)
 {
@@ -444,6 +439,7 @@ int main(int argc, char **argv)
     if (np == 2) { g_in = pos[0]; g_drv = pos[1]; }
     else if (np == 1 && g_format) g_drv = pos[0];
     if (!g_drv || (!g_in && !g_format)) return usage();
+    if (!dsk_drive_ok(g_drv)) return 1;
 
     if (g_fmtname) {
         hw_select(g_drv);
@@ -528,7 +524,7 @@ int main(int argc, char **argv)
             fit_boot(&g_img, usize);
             g_geo.b0 = g_img.b0;
             if (usize && geo_bytes(&g_img) != usize) {
-                EPRINTF(stderr, "error: image size %lu does not match geometry (%lu)\n", usize, geo_bytes(&g_img));
+                EPRINTF(stderr, "error: image size %lu does not match geometry (%lu)\n", (unsigned long)usize, (unsigned long)geo_bytes(&g_img));
                 return 1;
             }
         } else if (!usize || geo_by_size(usize, &g_img)) {

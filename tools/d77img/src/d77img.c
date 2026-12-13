@@ -1,4 +1,4 @@
-/* imgtod77 - convert between raw 2D/2DD/2HD (and FM-11 2HD) images and D77 (D88) disk images */
+/* d77img - convert raw disk images and D77 (D88) images both ways */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,11 +33,12 @@ static Layout const s_lay[] = {
 };
 
 static char const* const s_use =
-    "usage: imgtod77 to-d77 IN.IMG OUT.D77 [--name NAME] [--interleave N]\n"
-    "                       [--boot-interleave N]\n"
-    "       imgtod77 to-img IN.D77 OUT.IMG      (to-2d is the same)\n"
-    "       imgtod77 info   IN.D77\n"
-    "       imgtod77 unformatted OUT.D77 [--name NAME] [--media 2d|2dd|2hd]\n"
+    "d77img: convert raw disk images to D77 (D88) and D77 to raw images\n"
+    "usage: d77img to-d77 IN.IMG OUT.D77 [--name NAME] [--interleave N]\n"
+    "                     [--boot-interleave N]\n"
+    "       d77img to-img IN.D77 OUT.IMG      (to-2d is the same)\n"
+    "       d77img info   IN.D77\n"
+    "       d77img unformatted OUT.D77 [--name NAME] [--media 2d|2dd|2hd]\n"
     "raw: 327680 (2D), 655360 (2DD), 1025024 (2HD: 77 x 2 x 26 x 256) bytes,\n"
     "     or FM-11 2HD: track 0 26 x 128 (FM), the others 26 x 256 (1021696),\n"
     "     15 x 512 (1178368) or 8 x 1024 (1256704)\n";
@@ -49,7 +50,7 @@ static uint32_t get32(uint8_t const* p) { return get16(p) | ((uint32_t)get16(p +
 
 static int die(char const* msg, char const* arg)
 {
-    fprintf(stderr, "imgtod77: %s%s%s\n", msg, arg ? " " : "", arg ? arg : "");
+    fprintf(stderr, "d77img: %s%s%s\n", msg, arg ? " " : "", arg ? arg : "");
     exit(1);
     return 1;
 }

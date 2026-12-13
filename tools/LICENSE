@@ -1,7 +1,7 @@
 Licenses of the tools in this folder
 
-1. dskimg (dskimg_r, dskimg_w, dskcpy, dskfmt), imgtod77, mkdwdisk,
-   msdosImg2file, kkdic (mkkkdic, kkref, tkkref, kkgen), pktping
+1. dskimg (dskimg_r, dskimg_w, dskcpy, dskfmt), d77img, mkdwdisk,
+   msdosImg2file, basicImg2file, kkdic (mkkkdic, kkref, tkkref, kkgen), pktping
         zlib License (A)
 
 2. drivewire-svr

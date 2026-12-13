@@ -11,6 +11,7 @@ if "%T%"=="PCAT" goto DOS
 if "%T%"=="FM11" goto DOS
 mkdir ..\bin\HOST 2>nul
 set CC=wcl386 -q -bt=nt -za99 -wx -ox
+if defined WATCOM set CC=%CC% -i="%WATCOM%\h\nt"
 set HW=hw_host.c
 set OUT=..\bin\HOST
 goto BUILD

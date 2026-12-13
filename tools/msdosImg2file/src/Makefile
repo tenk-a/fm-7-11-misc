@@ -7,12 +7,12 @@ BIN      := ../bin/msdosImg2file
 FX       := ../build/fx
 
 all: $(BIN)
-$(BIN): msdosImg2file.c $(COMMON)/zipmem.h
+$(BIN): msdosImg2file.c $(COMMON)/zipmem.h $(COMMON)/sjisname.h
 	@mkdir -p ../bin
 	$(CC) $(CFLAGS) -I$(COMMON) -o $@ $<
 
 win: ../bin/msdosImg2file.exe
-../bin/msdosImg2file.exe: msdosImg2file.c $(COMMON)/zipmem.h
+../bin/msdosImg2file.exe: msdosImg2file.c $(COMMON)/zipmem.h $(COMMON)/sjisname.h
 	@mkdir -p ../bin
 	$(WINCC) $(CFLAGS) -I$(COMMON) -o $@ $<
 

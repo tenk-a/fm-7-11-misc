@@ -4,7 +4,7 @@ cd "$(dirname "$0")" || exit 1
 mkdir -p ../cmds
 n=0
 got=" "
-for f in */bin/* */bin/HOST/*; do
+for f in */bin/* */bin/HOST/* */bin/LINUX/*; do
     [ -f "$f" ] || continue
     case $f in bin/*|DrivewireBoisy/*) continue ;; esac
     name=${f##*/}

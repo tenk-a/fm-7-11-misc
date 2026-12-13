@@ -171,6 +171,7 @@ static Dir add_dir(Vol *v, Dir *parent, char const* name)
 }
 
 static char const* const s_jp = "\x93\xFA\x96\x7B\x8C\xEA\x83\x74\x83\x40\x83\x43\x83\x8B\x96\xBC.TXT";
+static char const* const s_jpu = "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE3\x83\x95\xE3\x82\xA1\xE3\x82\xA4\xE3\x83\xAB\xE5\x90\x8D.TXT";
 
 static void fill_set(Vol *v, int expect)
 {
@@ -211,7 +212,7 @@ static void fill_set(Vol *v, int expect)
         write_file("expected/ZERO.TXT", "", 0);
         write_file("expected/SUB/INNER.TXT", inner, (long)strlen(inner));
         write_file("expected/SUB/DEEPDIRECTORY_NAME/X.DAT", x, 1500);
-        write_file("expected/jpname.txt", s_jp, (long)strlen(s_jp));
+        write_file("expected/jpname.txt", s_jpu, (long)strlen(s_jpu));
     }
     free(big);
     free(x);

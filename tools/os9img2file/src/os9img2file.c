@@ -19,6 +19,7 @@
 #include <stdarg.h>
 #define PROG_NAME "os9img2file"
 #include "../common/zipmem.h"
+#include "../common/sjisname.h"
 
 #ifdef _MSC_VER
 # include <sys/utime.h>
@@ -526,7 +527,7 @@ char   *os9_toStr(char buf[], const char *s)
 
     if (os9KanjiRBF_sw) {
     	while (*s && i < OS9MAXNAME) {
-    	    c = *(unsigned *)s++;
+    	    c = *(Uint8 *)s++;
     	    if (*s == 0 || i == OS9MAXNAME-1) { // 次の文字が'\0'なら終わりなので、終端ビットを消す.
     	    	c &= 0x7f;
     	    } else if (ISKANJI(c)) {
@@ -671,6 +672,7 @@ static void report_damage(const char *path)
 void get_file(OS9_FILE_D * fp, int nest, const char *path)
 {
     static char newNm[OS9MAXNAME+3];
+    static char hostNm[OS9MAXNAME*3+3];
     OS9_FILE_D *nfp;
     int     	dirSlotNum;
     DirSlot 	dirSlot[8];
@@ -693,7 +695,7 @@ void get_file(OS9_FILE_D * fp, int nest, const char *path)
     	    break;
 
     	// 削除ずみファイルはスキップ.
-    	if ((d->fname[0] & 0x7f) <= ' ')
+    	if ((d->fname[0] & (os9KanjiRBF_sw ? 0xff : 0x7f)) <= ' ')
     	    continue;
     	if ((d->fname[0] & 0x7f) == '?')
     	    continue;
@@ -705,7 +707,8 @@ void get_file(OS9_FILE_D * fp, int nest, const char *path)
     	g_errN = 0; g_errLast = (unsigned)-1;
     	nfp = os9_open_s(b3toUint32(d->lsn));
 
-    	strcpy( os9_stpcpy(newpath, path), newNm);
+    	sjis_host(newNm, hostNm, sizeof hostNm);
+    	strcpy( os9_stpcpy(newpath, path), hostNm);
     	if (nfp->at & B_DIR) {
     	    // ディレクトリの場合.
     	  #ifdef _WIN32     // _MSC_VER
@@ -789,6 +792,7 @@ void tree_sub(OS9_FILE_D * fp, int nest)
     static char tabs[] = "\t\t\t\t\t\t\t\t\t\t\t\t\t\t";
     int     	sct;
     char    	nm[OS9MAXNAME+3];
+    char    	hostNm[OS9MAXNAME*3+3];
     int     	dirSlotNum;
     DirSlot 	dirSlot[8];
     DirSlot 	*d;
@@ -809,7 +813,8 @@ void tree_sub(OS9_FILE_D * fp, int nest)
     	sct = b3toUint32(d->lsn);
     	nfp = os9_open_s(sct);
     	printf("%04d-%02d-%02d %02d:%02d%8d %2d ", 1900+nfp->yy, nfp->mm, nfp->dd, nfp->hh, nfp->min, b3toUint32(nfp->fsize), nfp->sn);
-    	printf("%s%s\n", &tabs[sizeof(tabs) - nest], nm);
+    	sjis_host(nm, hostNm, sizeof hostNm);
+    	printf("%s%s\n", &tabs[sizeof(tabs) - nest], hostNm);
     	if (nfp->at & B_DIR) {
     	    if (nest < OS9MAXNEST)
     	    	tree_sub(nfp, nest + 1);
@@ -836,7 +841,7 @@ void tree(void)
 void help(void)
 {
   #ifdef JAPANESE
-    fputs("os9img2file v0.60  os9 FDDベタイメージからファイルを取得.  " __DATE__ "\n"
+    fputs("os9img2file v0.61  os9 FDDベタイメージからファイルを取得.  " __DATE__ "\n"
     	  "                                                     modified by tenk*\n"
     	  "     元プログラム   getos9 v0.3  OS9->MS-DOS file converter for PC9801\n"
     	  "                            Copyright (c) 1989,1990,1992 by k.murakami\n"
@@ -851,6 +856,8 @@ void help(void)
     	  "               -iIMI   イメージ情報ファイル(.imi)の読込\n"
     	  "                       ([volume] offset。get は [imh] file、sector_bytes も)\n"
     	  "  get-option:  -dDIR   出力ディレクトリ\n"
+    	  "               -D      イメージ名 (拡張子なし) のディレクトリを作って出力\n"
+    	  "                       (-d の DIR の中、無ければ現在の場所)\n"
     	  "               -eIMH   エラーセクタ情報ファイル(.imh)の読込\n"
     	  "               -s      エラーセクタを含むファイルは出力しない\n"
     	  "               -q      メッセージを減らす\n"
@@ -858,7 +865,7 @@ void help(void)
     	  "             同じ場所の IMAGE.imh、IMAGE.imi も読む\n"
     	  , stderr);
   #else
-    fputs("os9img2file v0.60  os9 FDD Image -> file converter.  " __DATE__ "\n"
+    fputs("os9img2file v0.61  os9 FDD Image -> file converter.  " __DATE__ "\n"
     	  "                                               modified by tenk*\n"
     	  "   [original] getos9 v0.3  OS9->MS-DOS file converter for PC9801\n"
     	  "                      Copyright (c) 1989,1990,1992 by k.murakami\n"
@@ -871,8 +878,11 @@ void help(void)
     	  "               -k[-]   for Kanji RBF   -k- off\n"
     	  "               -r#     use the directory at LSN # as the root\n"
     	  "               -iIMI   use .imi-file (image info, from dskimg_r)\n"
-    	  "                       ([volume] offset; for get also [imh] file and sector_bytes)\n"
+    	  "                       ([volume] offset; for get also [imh] file and\n"
+    	  "                       sector_bytes)\n"
     	  "  get-option:  -dDIR   output directory\n"
+    	  "               -D      write into a directory named after the image\n"
+    	  "                       (IMAGE.d77 -> IMAGE; in DIR of -d, or the current one)\n"
     	  "               -eIMH   use .imh-file (sector-error-info.)\n"
     	  "               -s      skip files that have error sectors\n"
     	  "               -q      quiet\n"
@@ -918,6 +928,15 @@ static void v_disk_open_early(const char *img, const char *imi, const char *imh)
     v_disk_readErrSectInfo(imh);
 }
 
+static void make_dir(const char *path)
+{
+  #ifdef _WIN32 // _MSC_VER
+    mkdir(path);
+  #else
+    mkdir(path, 0777);
+  #endif
+}
+
 #define DefaultOffset	    (-1)
 
 
@@ -931,6 +950,7 @@ int main(int argc, char *argv[])
     const char	*errSectFName = NULL;
     const char	*imiFName     = NULL;
     const char	*getOnly      = NULL;
+    int     	imgDir	      = 0;
 
     for (i = 1; i < argc; i++) {
     	const char  *p = argv[i];
@@ -949,6 +969,8 @@ int main(int argc, char *argv[])
     	    	imiFName = p+2;
     	    else if (p[1] == 's')   // -s
     	    	o_skipbad = 1, getOnly = p;
+    	    else if (p[1] == 'D')   // -D
+    	    	imgDir = 1, getOnly = p;
     	    else if (p[1] == 'q')   // -q
     	    	o_quiet = 1, getOnly = p;
     	    else
@@ -983,12 +1005,24 @@ int main(int argc, char *argv[])
     	char *d = os9_stpcpy( newpath, dstDir );
     	if (d > newpath && d[-1] != DIR_SEP_STR[0])
     	    strcpy((char*)d, DIR_SEP_STR);
-    	if (newpath[0]) {
-    	  #ifdef _WIN32 // _MSC_VER
-    	    mkdir(newpath);
-    	  #else
-    	    mkdir(newpath, 0777);
-    	  #endif
+    	if (newpath[0])
+    	    make_dir(newpath);
+    	if (imgDir) {
+    	    // イメージ名 (拡張子なし) のディレクトリを作る.
+    	    const char *b = img, *q, *e;
+    	    for (q = img; *q; q++) {
+    	    	if (*q == '/' || *q == '\\' || *q == ':')
+    	    	    b = q + 1;
+    	    }
+    	    e = strrchr(b, '.');
+    	    if (e == NULL || e == b) {
+    	    	fprintf(stderr, "-D: the image name has no extension: %s\n", b);
+    	    	return 1;
+    	    }
+    	    d = newpath + strlen(newpath);
+    	    memcpy(d, b, e - b);
+    	    strcpy(d + (e - b), DIR_SEP_STR);
+    	    make_dir(newpath);
     	}
 
     	// ファイルを一括生成.

@@ -40,6 +40,7 @@ JP=$(printf '\346\227\245\346\234\254\350\252\236\343\201\256\351\225\267\343\20
 "$BIN" get -q -L -d$OUT/lfnjp $FX/lfnjp.img && cmp -s $FX/expected/README.TXT "$OUT/lfnjp/$JP" && ok "Japanese long file name" || ng "Japanese long file name"
 
 "$BIN" get -q -d$OUT/path $FX/fd144.img sub/deep readme.txt && same $OUT/path README.TXT SUB/DEEP/X.DAT
+"$BIN" get -q -D -d$OUT/imgdir $FX/fd720.d77 && same $OUT/imgdir/fd720 $ALL
 
 chk() {
     name=$1; want=$2; text=$3; shift 3

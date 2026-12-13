@@ -45,7 +45,6 @@ static int write_one(int c, int h, int ok, int rst)
     return 0;
 }
 
-#if defined(__I86__) || defined(DSK_BATCH)
 #define Q_MAX 200
 
 static uint8_t far* far* q_trk;
@@ -97,18 +96,6 @@ static int copy_disk(void)
         }
     return write_queue();
 }
-#else
-static int copy_disk(void)
-{
-    int c, h, ok;
-    for (c = 0; c < g_geo.cyl; ++c)
-        for (h = 0; h < g_geo.heads; ++h) {
-            ok = read_one(c, h);
-            if (write_one(c, h, ok, s_rst)) return -1;
-        }
-    return 0;
-}
-#endif
 
 static int usage(void)
 {
@@ -173,6 +160,7 @@ int main(int argc, char **argv)
     if (g_retry > 16) g_retry = 16;
     if (g_da >= 0) hw_set_da(g_da);
 
+    if (!dsk_drive_ok(pos[0]) || !dsk_drive_ok(pos[1])) return 1;
     if (hw_open(pos[0], 0)) { EPRINTF(stderr, "cannot open drive '%s'\n", pos[0]); return 1; }
     if (hw_open(pos[1], 0)) { EPRINTF(stderr, "cannot open drive '%s'\n", pos[1]); return 1; }
     hw_select(pos[1]);

@@ -6,12 +6,16 @@ where gcc >nul 2>nul || set "PATH=C:\msys64\mingw64\bin;%PATH%"
 set FAIL=
 set CC=gcc -O2 -static
 
+echo == basicImg2file
+if not exist basicImg2file\bin mkdir basicImg2file\bin
+%CC% -std=c99 -Wall -Wextra -Icommon\src -o basicImg2file\bin\basicImg2file.exe basicImg2file\src\basicImg2file.c || set FAIL=%FAIL% basicImg2file
+
 echo == drivewire-svr
 cmake -S drivewire-svr -B drivewire-svr\build\mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release >nul && cmake --build drivewire-svr\build\mingw -j || set FAIL=%FAIL% drivewire-svr
 
-echo == imgtod77
-if not exist imgtod77\bin mkdir imgtod77\bin
-%CC% -o imgtod77\bin\imgtod77.exe imgtod77\src\imgtod77.c || set FAIL=%FAIL% imgtod77
+echo == d77img
+if not exist d77img\bin mkdir d77img\bin
+%CC% -o d77img\bin\d77img.exe d77img\src\d77img.c || set FAIL=%FAIL% d77img
 
 echo == kkdic
 if not exist kkdic\bin mkdir kkdic\bin
@@ -32,6 +36,7 @@ if not exist os9img2file\bin mkdir os9img2file\bin
 if not exist os9img2file\build\inc\os9 mkdir os9img2file\build\inc\os9
 if not exist os9img2file\build\inc\common mkdir os9img2file\build\inc\common
 copy /y common\src\zipmem.h os9img2file\build\inc\common\zipmem.h >nul
+copy /y common\src\sjisname.h os9img2file\build\inc\common\sjisname.h >nul
 %CC% -std=gnu99 -w -DJAPANESE -Ios9img2file\build\inc\os9 -o os9img2file\bin\os9img2file.exe os9img2file\src\os9img2file.c || set FAIL=%FAIL% os9img2file
 
 where wcl386 >nul 2>nul && (echo == dskimg HOST& call dskimg\bld\build.bat HOST)

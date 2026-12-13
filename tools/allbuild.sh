@@ -8,17 +8,20 @@ run() {
     echo "== $name"
     "$@" || fail="$fail $name"
 }
+run basicImg2file make -C basicImg2file/src
 run drivewire-svr sh drivewire-svr/bld/build.sh linux
-run imgtod77 make -C imgtod77/bld
+run d77img make -C d77img/bld
 run kkdic make -C kkdic/src
 run mkdwdisk make -C mkdwdisk/src
 run msdosImg2file make -C msdosImg2file/src
 run os9img2file make -C os9img2file/src
+[ "$(uname -s)" = Linux ] && run dskimg sh dskimg/bld/build.sh LINUX
 if [ "$1" != native ]; then
     if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+        run basicImg2file.exe make -C basicImg2file/src win
         run drivewire-svr.exe sh drivewire-svr/bld/build.sh win
         wcc=x86_64-w64-mingw32-gcc
-        run imgtod77.exe $wcc -O2 -static -o imgtod77/bin/imgtod77.exe imgtod77/src/imgtod77.c
+        run d77img.exe $wcc -O2 -static -o d77img/bin/d77img.exe d77img/src/d77img.c
         k=kkdic/src
         run mkkkdic.exe $wcc -O2 -static -std=c99 -Wall -Wextra -o kkdic/bin/mkkkdic.exe $k/mkkkdic.c $k/kktab.c $k/kkcode.c
         run kkref.exe $wcc -O2 -static -std=c99 -Wall -Wextra -o kkdic/bin/kkref.exe $k/kkref.c $k/kkeng.c $k/kktab.c $k/kkcode.c

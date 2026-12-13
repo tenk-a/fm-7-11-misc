@@ -30,11 +30,12 @@
 #define DIRSEP          '/'
 #endif
 
-#define VERSION "0.42"
+#define VERSION "0.43"
 #define PROG_NAME "msdosImg2file"
 
 static int strncasecmp_x(const char *a, const char *b, size_t n);
 #include "zipmem.h"
+#include "sjisname.h"
 
 typedef struct {
     uint8_t c, h, r, n, status, deleted;
@@ -856,7 +857,7 @@ static void chain_walk(uint32_t first, uint32_t need, FStat *st, FILE *out, uint
 }
 
 typedef struct {
-    char     name[32];
+    char     name[96];
     char     lname[768];
     int      attr;
     uint32_t clu, size;
@@ -957,7 +958,7 @@ static uint8_t *dir_load(uint32_t clu, uint32_t *nent, uint8_t **ebad)
 }
 
 static const char *o_dir = "";
-static int  o_skipbad, o_lower, o_lfn, o_quiet;
+static int  o_skipbad, o_lower, o_lfn, o_quiet, o_imgdir;
 static const char *o_paths[64];
 static int  o_npaths;
 static int  mode_get, mode_list, mode_check;
@@ -1079,7 +1080,7 @@ static void walk(uint32_t dirclu, const char *rel, const char *outdir, int depth
         memset(&en, 0, sizeof en);
         to_name(e, name);
         if (!strcmp(name, ".") || !strcmp(name, "..")) { lfn_n = 0; lfn_ok = 0; continue; }
-        snprintf(en.name, sizeof en.name, "%s", name);
+        sjis_host(name, en.name, sizeof en.name);
         en.attr = e[11];
         en.time = (uint16_t)le16(e + 22);
         en.date = (uint16_t)le16(e + 24);
@@ -1416,6 +1417,8 @@ static void help(void)
           "           -bFAT   the FAT: 12 | 16 | 32 | 16le | 16be\n"
           "                   (default: by the cluster count)\n"
           "           -dDIR   output directory (get)\n"
+          "           -D      get: write into a directory named after the image\n"
+          "                   (IMAGE.d77 -> IMAGE; in DIR of -d, or in the current one)\n"
           "           -eIMH   the error sector information file (.imh);\n"
           "                   default: IMAGE.imh if it exists\n"
           "           -iIMI   the image information file (.imi: how the image was made);\n"
@@ -1432,7 +1435,7 @@ static void help(void)
 int main(int argc, char *argv[])
 {
     const char *cmd = NULL, *img = NULL, *errf = NULL, *imif = NULL;
-    char imhpath[1024], imipath[1024];
+    char imhpath[1024], imipath[1024], imgdir[1024];
     int64_t off = -1;
     int part = 0, ssz = 0, i, is_zip = 0, off_cmd;
     for (i = 1; i < argc; i++) {
@@ -1471,6 +1474,7 @@ int main(int argc, char *argv[])
                 }
                 break;
             case 'd': if (!*v && i + 1 < argc) v = argv[++i]; o_dir = v; break;
+            case 'D': o_imgdir = 1; break;
             case 'e': if (!*v && i + 1 < argc) v = argv[++i]; errf = v; break;
             case 'i': if (!*v && i + 1 < argc) v = argv[++i]; imif = v; break;
             case 'k': o_skipbad = 1; break;
@@ -1495,6 +1499,14 @@ int main(int argc, char *argv[])
     mode_list = !strcmp(cmd, "tree") || !strcmp(cmd, "ls");
     mode_check = !strcmp(cmd, "check");
     if (!mode_get && !mode_list && !mode_check && strcmp(cmd, "info")) help();
+    if (mode_get && o_imgdir) {
+        const char *b = img, *q, *e;
+        for (q = img; *q; q++) if (*q == '/' || *q == '\\' || *q == ':') b = q + 1;
+        e = strrchr(b, '.');
+        if (!e || e == b) die("-D: the image name has no extension: %s", b);
+        snprintf(imgdir, sizeof imgdir, "%s%s%.*s", o_dir, o_dir[0] ? "/" : "", (int)(e - b), b);
+        o_dir = imgdir;
+    }
     {
         uint8_t head[4];
         size_t hn = 0;

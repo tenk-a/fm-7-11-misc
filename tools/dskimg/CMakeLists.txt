@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(pc98dskimg C)
 
-# DSKIMG_TARGET: PC98 | PCAT | FM11 (16bit DOS, Open Watcom small model) | HOST (file-backed test build)
-set(DSKIMG_TARGET "PC98" CACHE STRING "PC98, PCAT, FM11 or HOST")
+# DSKIMG_TARGET: PC98 | PCAT | FM11 (16bit DOS, Open Watcom small model) | HOST (file-backed test build) | LINUX
+set(DSKIMG_TARGET "PC98" CACHE STRING "PC98, PCAT, FM11, HOST or LINUX")
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin/${DSKIMG_TARGET})
 foreach(c DEBUG RELEASE MINSIZEREL RELWITHDEBINFO)
@@ -24,6 +24,10 @@ if(DSKIMG_TARGET STREQUAL "HOST")
   if(MSVC)
     set_property(TARGET dskimg_r dskimg_w dskcpy dskfmt PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
   endif()
+elseif(DSKIMG_TARGET STREQUAL "LINUX")
+  foreach(t dskimg_r dskimg_w dskcpy dskfmt)
+    target_compile_definitions(${t} PRIVATE LINUX)
+  endforeach()
 elseif(CMAKE_C_COMPILER_ID STREQUAL "OpenWatcom")
   foreach(t dskimg_r dskimg_w dskcpy dskfmt)
     target_compile_options(${t} PRIVATE -bt=dos -ms -ox)

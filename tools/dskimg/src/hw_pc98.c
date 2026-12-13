@@ -42,9 +42,38 @@ static void select_geo(Geo const* g)
         da_type = 0x10;
 }
 
+static int dos_da(int letter)
+{
+    uint8_t far* tbl = (uint8_t far*)MK_FP(0x0060, 0x006C);
+    uint8_t far* ext = (uint8_t far*)MK_FP(0x0060, 0x2C86);
+    int i;
+    if (letter < 16) return tbl[letter];
+    if (letter > 25) return 0;
+    for (i = 0; i < 16; ++i)
+        if (ext[i * 2 + 1] != tbl[i]) return 0;
+    return ext[letter * 2 + 1];
+}
+
+int hw_drive_unit(int letter)
+{
+    int i, da = dos_da(letter);
+    if ((da & 0x10) && (da & 0x0f) < 4) return da & 0x0f;
+    for (i = 0; i < 16; ++i) {
+        da = dos_da(i);
+        if ((da & 0x10) && (da & 0x0f) < 4) return -1;
+    }
+    return letter < 4 ? letter : -1;
+}
+
+static int drv_unit(char const* drv)
+{
+    int n = hw_drive_unit(tolower((uint8_t)drv[0]) - 'a');
+    return n < 0 ? 0 : n;
+}
+
 int hw_open(char const* drv, Geo const* want)
 {
-    da_unit = (tolower((uint8_t)drv[0]) - 'a') & 3;
+    da_unit = drv_unit(drv);
     if (want) select_geo(want);
     return 0;
 }
@@ -53,7 +82,7 @@ void hw_close(void) {}
 
 int hw_select(char const* drv)
 {
-    da_unit = (tolower((uint8_t)drv[0]) - 97) & 3;
+    da_unit = drv_unit(drv);
     return 0;
 }
 

@@ -20,6 +20,8 @@ static uint8_t far *p_ddpt;
 static uint8_t p_save[11];
 static int p_saved;
 static int p_spt;
+static int p_size;
+static int p_probing;
 
 static uint8_t const ddpt_param[3][11] = {
     {0xdf, 0x02, 0x25, 0x01, 0x1a, 0x1b, 0xff, 0x36, 0xf6, 0x0f, 0x08},
@@ -84,8 +86,38 @@ static int io(unsigned cmd, int c, int h, int r, int n, void *buf)
     return hw_status;
 }
 
-int hw_read(int c, int h, int r, int ss, void *buf)  { (void)ss; return io(_DISK_READ, c, h, r, 1, buf); }
-int hw_write(int c, int h, int r, int ss, void const* buf) { (void)ss; return io(_DISK_WRITE, c, h, r, 1, (void *)buf); }
+static int size_bad(int c, int h, int r, int ss)
+{
+    static uint8_t sec[1024];
+    int pass, i, n = 0;
+    if (ss == 512 || p_size == ss) return 0;
+    if (p_size != -ss) {
+        for (pass = 0; pass < 2; ++pass) {
+            uint8_t fill = (uint8_t)(pass ? 0x5A : 0xA5);
+            memset(sec, fill, sizeof(sec));
+            if (io(_DISK_READ, c, h, r, 1, sec)) return 0;
+            for (i = sizeof(sec); i > n && sec[i - 1] == fill; --i) ;
+            if (i > n) n = i;
+        }
+        p_size = n == ss ? ss : -ss;
+        if (p_size < 0 && !p_probing) EPRINTF(stderr, "error: this BIOS does not handle %d byte sectors\n", ss);
+    }
+    hw_status = 1;
+    return p_size < 0;
+}
+
+int hw_read(int c, int h, int r, int ss, void *buf)
+{
+    if (size_bad(c, h, r, ss)) return 1;
+    return io(_DISK_READ, c, h, r, 1, buf);
+}
+
+int hw_write(int c, int h, int r, int ss, void const* buf)
+{
+    if (p_size == -ss) { hw_status = 1; return 1; }
+    if (io(_DISK_WRITE, c, h, r, 1, (void *)buf)) return hw_status;
+    return size_bad(c, h, r, ss);
+}
 
 int hw_wprot(void)
 {
@@ -126,6 +158,7 @@ int hw_probe(Geo *g)
     int i, rc = -1;
     Geo hint = *g;
     if (!buf) return -1;
+    p_probing = 1;
     for (i = 0; rc && cand[i]; ++i) {
         if (i == 0) {
             if (geo_check(&hint)) continue;
@@ -138,6 +171,8 @@ int hw_probe(Geo *g)
             hw_read(g->cyl - 1, 1, g->spt, g->ss, buf) == 0)
             rc = 0;
     }
+    p_probing = 0;
+    p_size = 0;
     dsk_trkfree(buf);
     return rc;
 }

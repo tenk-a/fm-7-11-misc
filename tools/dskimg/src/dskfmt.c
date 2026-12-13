@@ -180,6 +180,7 @@ int main(int argc, char **argv)
         else return usage();
     }
     if (!drv) return usage();
+    if (!dsk_drive_ok(drv)) return 1;
 
     if (g_fmtname) {
         hw_select(drv);
@@ -213,6 +214,7 @@ int main(int argc, char **argv)
     }
     if (hw_open(drv, &g_geo)) { EPRINTF(stderr, "cannot open drive '%s'\n", drv); return 1; }
     geo_print(&g_geo, "options");
+    if (dsk_wprot_check(drv)) { hw_close(); return 1; }
     if (g_diag) { diag(); hw_close(); return 0; }
     rc = fmt_all(&g_geo, g_pseudo);
     if (!rc && !g_raw) {
@@ -230,7 +232,7 @@ int main(int argc, char **argv)
 #ifdef DSK_OPT_SYS
     if (!rc && g_sys) rc = make_sys(drv);
 #endif
-    if (rc) { EPRINTF(stderr, "failed\n"); return 1; }
+    if (rc) { EPRINTF(stderr, "failed (status %02x)\n", hw_status & 0x1ff); return 1; }
     printf("ok\n");
     return 0;
 }
