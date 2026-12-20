@@ -1,0 +1,413 @@
+ NAM MBS1IPL
+ TTL REPLACEMENT BOOT ROM FOR THE HITACHI MB-S1 (EMULB-S1)
+* Replacement boot ROM for the MB-S1 S1 mode ($F000-$FFFF).
+* Maps RAM, starts the text screen, loads track 0 sectors 1-2 to $0100.
+ SPC 1
+MAPREG EQU $FE00 map register of page 0
+WINREG EQU $FE09 map register of the VRAM window
+WINDOW EQU $9000 text VRAM window
+VRAMPG EQU $BC physical page of the text VRAM
+WINPG EQU $8A normal contents of the window (page 9)
+FDCS EQU $FF00 command / status
+FDCT EQU $FF01 track
+FDCR EQU $FF02 sector
+FDCD EQU $FF03 data
+FDSEL EQU $FF04 drive select
+DSEL0 EQU $68 drive 0, motor, MFM, FDC NMI masked
+CRTCI EQU $FFC6 CRTC index
+CRTCD EQU $FFC7 CRTC data
+VECTAB EQU $EFE0 RAM vectors: SWI3 SWI2 FIRQ IRQ SWI NMI
+BOOTAD EQU $0100 where the boot sectors go
+FDHALT EQU $FF08 write: halt the CPU until the FDC raises DRQ or INTRQ (2HD FDC)
+FDTYPE EQU $FF0C reads 0 on a machine with the 2HD FDC
+FDARM EQU $EFEC <>0: the FDC NMI ends a transfer
+FDSP EQU $EFED stack pointer to restore (2 bytes)
+FDEXIT EQU $EFEF where to continue (2 bytes)
+HD2 EQU $EFF1 1: 2HD machine (drives 0,1 are 2HD)
+ PAG
+*******************************************
+* ENTRY POINTS (fixed addresses)
+*******************************************
+ ORG $F000
+* read a FLEX sector (drive 0 as selected):
+* A=track B=sector 1-32 X=buffer
+* exit: B=status (0=ok), Z=1 if ok
+DREAD JMP RDSECT
+* restart
+MONIT JMP RESET
+* text screen services for an OS that remaps memory (NitrOS-9 Level 2):
+* they swap a map register for one access, so the caller needs no window
+* of its own.  Interrupts must be masked.  A, B destroyed, X Y U kept.
+VPUTJ JMP VPUT A=character X=position 0-1999
+VSCRJ JMP VSCRL scroll up one line
+VCLSJ JMP VCLS clear the screen
+ SPC 1
+*******************************************
+* RESET
+*******************************************
+RESET ORCC #$50
+ LDS #$EF00
+ CLR $FE11 map set 0 (the OS-9 expansion card; ignored without it)
+* map $0000-$DFFF to the 64K main RAM, no expansion RAM needed:
+*   pages 0-3  -> physical $F0-$F3 (the RAM image, plain RAM; physical
+*                 $B0000-$B3FFF is the same RAM but the graphic plane)
+*   pages 4-13 -> physical $85-$8E ($84 is the fixed RAM at $E000)
+ LDX #MAPREG
+ LDA #$F0
+MAP1 STA ,X+
+ INCA
+ CMPA #$F4
+ BNE MAP1
+ LDA #$85
+MAP2 STA ,X+
+ INCA
+ CMPA #$8F
+ BNE MAP2
+ LDA #$84
+ STA ,X+
+ LDA #$EF
+ STA ,X+
+* the interrupt vectors in RAM
+ LDX #VECTAB
+ LDD #NULRTI
+VEC1 STD ,X++
+ CMPX #VECTAB+10
+ BNE VEC1
+ LDD #NMIDEF
+ STD ,X
+ CLR FDARM
+ CLR HD2
+ LDA FDTYPE
+ BNE NOHD2
+ INC HD2 2HD machine: drive 0 is a 2HD drive
+NOHD2 EQU *
+* screen: 80 columns text, white
+ LDA #$82
+ STA $FFD4 both timers masked
+ CLRA
+ STA $FFD0 black background
+ STA $FFD6 non interlaced font
+ STA $FE23 text only, page 0
+ LDA #4
+ STA $FE24 80 column text
+ LDA #7
+ STA $FFD8 white
+ LDX #$FE28 palette
+ CLRA
+PAL1 STA ,X+
+ INCA
+ CMPA #8
+ BNE PAL1
+ LDX #CRTC
+ CLRB
+CRTC1 STB CRTCI
+ LDA ,X+
+ STA CRTCD
+ INCB
+ CMPB #16
+ BNE CRTC1
+ LDA #VRAMPG
+ STA WINREG
+ LDX #WINDOW
+ LDA #$20
+CLS1 STA ,X+
+ CMPX #WINDOW+2000
+ BNE CLS1
+ LDA #WINPG
+ STA WINREG
+* check the RAM
+ LDA #$A5
+ STA $0000
+ STA $D000
+ CMPA $0000
+ BNE NORAM
+ CMPA $D000
+ BNE NORAM
+ CLR $0000
+ CLR $D000
+ LDX #BANNER
+ LDY #WINDOW
+ BSR PUTS
+* boot from drive 0
+ BSR FDINIT
+ BNE DISKER
+ LDX #BOOTAD
+ LDA #0
+ LDB #1
+ BSR RDRTRY
+ BNE DISKER
+ LDX #BOOTAD+256
+ LDA #0
+ LDB #2
+ BSR RDRTRY
+ BNE DISKER
+ JMP BOOTAD
+NORAM LDX #NORAMM
+ BRA FAIL
+DISKER LDX #DISKM
+FAIL LDY #WINDOW+80
+ BSR PUTS
+HALT BRA HALT
+ SPC 1
+* string to the text screen: X=string, Y=address
+PUTS PSHS A
+ LDA #VRAMPG
+ STA WINREG
+PUTS1 LDA ,X+
+ BEQ PUTS2
+ STA ,Y+
+ BRA PUTS1
+PUTS2 LDA #WINPG
+ STA WINREG
+ PULS A,PC
+ SPC 1
+* read with retries: A=track B=sector X=buffer
+RDRTRY LDY #5
+RTRY1 PSHS A,B,X
+ BSR RDSECT
+ TSTB
+ BEQ RTROK
+ LDA ,S
+ LDB 1,S
+ LDX 2,S
+ LEAS 4,S
+ LEAY -1,Y
+ BNE RTRY1
+ LDB #$FF
+ RTS
+RTROK LEAS 4,S
+ CLRB
+ RTS
+ PAG
+*******************************************
+* DISK
+*******************************************
+* spin up the drive 0 and restore
+* exit: B=0, Z=1 if ok
+* On the 2HD FDC the registers do not answer until the drive
+* is ready (probe: the sector register must hold a value).
+FDINIT LDA #DSEL0
+ STA FDSEL
+ LDY #10 up to about 2.6 s
+FDI1 LDX #0
+FDI2 LEAX -1,X
+ BNE FDI2
+ TST HD2
+ BEQ FDI3
+ LDA #$A5
+ STA FDCR
+ LDA FDCR
+ CMPA #$A5
+ BNE FDI4 not answering yet
+FDI3 LDA #$2F force interrupt (inverted $D0)
+ STA FDCS
+ BSR CMDDLY
+ LDA FDCS
+ COMA
+ BPL FDI5 ready
+FDI4 LEAY -1,Y
+ BNE FDI1
+ BRA FDERR
+FDI5 LDA #$FF restore (inverted $00)
+ STA FDCS
+ BSR CMDDLY
+ BSR WAITNB
+ LDA FDCS
+ COMA
+ BITA #$90 not ready, seek error
+ BNE FDERR
+ CLRB
+ RTS
+FDERR LDB #$FF
+ RTS
+ SPC 1
+CMDDLY LDB #40 FDC needs a while before busy is set
+CMDD1 DECB
+ BNE CMDD1
+ RTS
+ SPC 1
+* wait while the FDC is busy
+WAITNB PSHS A,Y
+ LDY #0
+WAITN1 LDA FDCS
+ COMA
+ BITA #$01
+ BEQ WAITN9
+ LEAY -1,Y
+ BNE WAITN1
+WAITN9 PULS A,Y,PC
+ SPC 1
+* read a sector: A=track B=sector (1-32)  X=buffer
+* 2D:  track = cylinder, sectors 1-16 side 0, 17-32 side 1
+* 2HD: cylinder = track/2, side = track mod 2, sectors 1-26
+* exit: B=status (0=ok)
+RDSECT PSHS Y,X,A
+ TST HD2
+ BNE RDSH
+ LDA #DSEL0
+ CMPB #16
+ BLS RDS1
+ SUBB #16
+ ORA #$10 side 1
+ BRA RDS1
+RDSH LDA ,S
+ LSRA carry = side
+ STA ,S cylinder
+ LDA #DSEL0
+ BCC RDS1
+ ORA #$10 side 1
+RDS1 STA FDSEL
+ COMB
+ STB FDCR
+ LDB FDCT
+ COMB current track
+ CMPB ,S
+ BEQ RDS3
+ LDA ,S
+ COMA
+ STA FDCD target track
+ LDA #$E1 seek (inverted $1E)
+ STA FDCS
+ BSR CMDDLY
+ BSR WAITNB
+ LDA FDCS
+ COMA
+ BITA #$98
+ BNE RDSERR
+RDS3 TST HD2
+ BNE RDSHLT
+ LDA #$7F read sector (inverted $80)
+ STA FDCS
+ BSR CMDDLY
+ LDX 1,S
+ LDY #0
+RDS4 LDA FDCS
+ COMA
+ BITA #$02 DRQ
+ BNE RDS5
+ BITA #$01 busy
+ BEQ RDS6
+ LEAY -1,Y
+ BNE RDS4
+ BRA RDSERR timeout
+RDS5 LDA FDCD
+ COMA
+ STA ,X+
+ LDY #0
+ BRA RDS4
+RDS6 LDB FDCS
+ COMB
+ ANDB #$9C not ready, RNF, CRC, lost data
+ BRA RDS9
+* 2HD: the CPU is halted until each byte is ready (DRQ); the
+* interrupt at the end of the command (NMI) ends the loop
+RDSHLT LDX 1,S
+ STS FDSP
+ LDY #RDSHD
+ STY FDEXIT
+ LDA #1
+ STA FDARM
+ LDA #$7F read sector (inverted $80)
+ STA FDCS
+ CLRB 256 bytes
+RDSH1 STA FDHALT
+ LDA FDCD
+ COMA
+ STA ,X+
+ DECB
+ BNE RDSH1
+ STA FDHALT until the command ends
+RDSH2 BRA RDSH2 the NMI comes here
+RDSHD LDB FDCS
+ COMB
+ ANDB #$9C not ready, RNF, CRC, lost data
+ BRA RDS9
+RDSERR LDB #$FF
+RDS9 PULS A,X,Y,PC
+* the VRAM window of VPUT / VSCRL / VCLS: logical page 2 (map register $FE02
+* of the selected map set); only this code runs while it is switched.
+VWREG EQU $FE02
+VWIN EQU $2000
+VPUT PSHS U
+ LDB VWREG
+ TFR B,U
+ LDB #VRAMPG
+ STB VWREG
+ STA VWIN,X
+ TFR U,D
+ STB VWREG
+ PULS U,PC
+VSCRL PSHS X,Y,U
+ LDB VWREG
+ TFR B,U
+ LDB #VRAMPG
+ STB VWREG
+ LDX #VWIN+80
+ LDY #VWIN
+VSC1 LDD ,X++
+ STD ,Y++
+ CMPX #VWIN+2000
+ BNE VSC1
+ LDA #$20
+VSC2 STA ,Y+
+ CMPY #VWIN+2000
+ BNE VSC2
+ TFR U,D
+ STB VWREG
+ PULS X,Y,U,PC
+VCLS PSHS X,U
+ LDB VWREG
+ TFR B,U
+ LDB #VRAMPG
+ STB VWREG
+ LDX #VWIN
+ LDA #$20
+VCL1 STA ,X+
+ CMPX #VWIN+2000
+ BNE VCL1
+ TFR U,D
+ STB VWREG
+ PULS X,U,PC
+ SPC 1
+*******************************************
+* DATA
+*******************************************
+* CRTC: 80 x 25, 8 raster characters
+CRTC FCB 127,80,96,8,31,6,25,28,0,7,32,7,0,0,0,0
+BANNER FCC "MB-S1 IPL"
+ FCB 0
+NORAMM FCC "RAM ERROR"
+ FCB 0
+DISKM FCC "DISK ERROR"
+ FCB 0
+ SPC 1
+* default interrupt handlers
+NULRTI RTI
+NMIDEF TST FDARM FDC interrupt that ends a transfer?
+ BEQ NMIDE1
+ LDX 4,S X of the interrupted program
+ LDS FDSP
+ CLR FDARM
+ JMP [FDEXIT]
+NMIDE1 LDA $FFC8 break key: acknowledge
+ RTI
+ SPC 1
+* hardware vectors: all through the RAM table
+SWI3H JMP [VECTAB]
+SWI2H JMP [VECTAB+2]
+FIRQH JMP [VECTAB+4]
+IRQH JMP [VECTAB+6]
+SWIH JMP [VECTAB+8]
+NMIH JMP [VECTAB+10]
+ SPC 1
+ FILL $FF,$FFF0-*
+ ORG $FFF0
+ FDB NULRTI
+ FDB SWI3H
+ FDB SWI2H
+ FDB FIRQH
+ FDB IRQH
+ FDB SWIH
+ FDB NMIH
+ FDB RESET
+ END
