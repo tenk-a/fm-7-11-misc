@@ -1,19 +1,44 @@
 # fm-7-11-misc
 
 FM-7 系 / FM-11 向けの雑多なプログラム群。  
-OS の移植やツール類等。
+OS の移植やツール類等です。
 
 実装や作業は、ほぼほぼ AI (主:Claude code、副:codex) 任せ。
 
+
 ## 移植や作成物
 
-| 内容                                                                           | 対応機種                 | バイナリ                                                   | ビルド環境     |
-|--------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------|----------------|
-| [NitrOS-9](doc/build_nitros9.md)                                               | FM-7 系、FM-11、S1、BML3 | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Linux (WSL)    |
-| [MS-DOS 4.0](https://github.com/tenk-a/MS-DOS)                                 | FM-11                    | [Release](https://github.com/tenk-a/MS-DOS/releases)       | Windows        |
-| [Enhanced DR-DOS](https://github.com/tenk-a/edrdos)                            | FM-11                    | [Release](https://github.com/tenk-a/edrdos/releases)       | Windows        |
-| [かな漢字変換 (DOS)](86/kkfep/README.md)                                       | FM-11、PC-98、PC/AT      | (各osに含)                                                 | Windows        |
-| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md) | Windows、Linux、DOS      | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Windows, Linux |
+| 内容                                                                             | 対応機種                 | バイナリ                                                   | ビルド環境     |
+|----------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------|----------------|
+| [NitrOS-9](https://github.com/tenk-a/nitros9) [(ビルド)](doc/build_nitros9.md)   | FM-7 系、FM-11、S1、BML3 | [Release](https://github.com/tenk-a/nitros9/releases)      | [Linux (WSL)   |
+| [MS-DOS 4.0](https://github.com/tenk-a/MS-DOS)                                   | FM-11                    | [Release](https://github.com/tenk-a/MS-DOS/releases)       | Windows        |
+| [Enhanced DR-DOS](https://github.com/tenk-a/edrdos)                              | FM-11                    | [Release](https://github.com/tenk-a/edrdos/releases)       | Windows        |
+| [かな漢字変換 (DOS)](86/kkfep/README.md)                                         | FM-11、PC-98、PC/AT      | (各osに含)                                                 | Windows        |
+| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md)   | Windows、Linux、DOS      | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Windows, Linux |
+
+
+## フロッピーディスク・イメージ
+
+移植した各 OS の Release ページに生成したフロッピーディスク・イメージ(d77)を一応置いています。  
+
+とりあえず エミュレータで使えると思います。（S1 BML3 はエミュ専用）
+
+実機イメージ書き込みは、PC98 で 5インチ・3.55インチの 2DD・2HD、FM-11 で 5インチ 2D・2HD が可能です(のハズ)。  
+(2D関係は未確認。 一応 PCAT 用ツールも用意してますが未確認)
+
+また Windows で 3モード対応の USB-FDD があれば、MS-DOSフォーマットの NitrOS9 インストーラディスクを作ることで、
+FM77AV20 以降の実機で NitrOS9 の 3.5 インチ 2DD ディスクを作ることができます。  
+※ USB-FDD は 256バイトセクタでのディスク書込を行えないため一手間。
+
+このリポジトリにある dskimg_w を使って
+```
+dskimg_w  ディスクイメージ.d77  ドライブ:
+dskimg_w  ni20l2mx.d77 b:
+```
+
+のようにディスクイメージを書き込みます。 
+書込先のフォーマットが違えば、フォーマットしながら書き込みますが、
+明示的にフォーマットしたい場合は --format オプションを追加。
 
 
 ## 作る環境
@@ -90,7 +115,7 @@ sh cmds/nitros9.sh
 
 ## MS-DOS 4.0 / EDR-DOS (FM-11 EX/BS)
 
-Windows 10 以降 (64 ビット) で、次の 3 つを入れておく。
+Windows 10 以降 (64 ビット) で、次の 3 つが入っている想定。
 
 | ソフト               | 使う所                               |
 |----------------------|--------------------------------------|
@@ -105,15 +130,15 @@ set FM711MISC_DOSBOX=C:/DOSBox-X/dosbox-x.exe
 set FM711MISC_MINGW=C:/mingw64/bin
 ```
 
-コマンドプロンプトで次を動かす。
+コマンドプロンプトで次を動かします。
 
 ```
 cmds/all.bat
 ```
 
 ほかに要るソースとツールをこのフォルダの中に取ってきて、
-ディスクイメージ (`md*.d77`、`ed*.d77`) を `dist/fm11bs/` に作る。
-途中で DOSBox-X の窓が何度か開く。  
+ディスクイメージ (`md*.d77`、`ed*.d77`) を `dist/fm11bs/` に作ります。
+途中で DOSBox-X の窓が何度か開きます。 
 詳しくは [doc/build_msdos.md](doc/build_msdos.md)。
 
 ### 関係するフォルダ
@@ -128,7 +153,7 @@ cmds/all.bat
 
 ## エミュレータ
 
-以下のエミュレータを利用させていただいています (ツール確認含む)。
+以下のエミュレータを使わせていただいています (ツール確認含む)。
 
 | エミュレータ      | 機種                | 作者 補記                       |                                              |
 |-------------------|---------------------|---------------------------------|----------------------------------------------|
@@ -143,10 +168,10 @@ cmds/all.bat
 
 ## ライセンス
 
-- `09/nitros9prog`、`09/nitrosix9`、`09/kkfep`、
-  `machine/mb-s1/altrom`、`86/fm11bios`、`86/kkfep`、`tools/`: zlib License
+- こちらで用意したプログラム: zlib License
 - かな漢字変換の辞書: 元の pubdic+ の許諾に従う
 - NitrOS-9、MS-DOS 4.0、EDR-DOS、VZ Editor、Info-ZIP など:
   それぞれのライセンス
+
 
 ロクに人間確認できていません...  
