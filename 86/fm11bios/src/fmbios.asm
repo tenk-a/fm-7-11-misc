@@ -1093,7 +1093,10 @@ int08:  push    ds                      ; the tick: counts for INT 1Ah, calls IN
         mov     al, 20h                 ; end of interrupt
         out     0, al
 %ifdef UNIFIED
-        call    tickfl                  ; src/fmcon.asm: the screen (not while FMDW.SYS sets 0040:00F4h)
+        cmp     byte [kok], 0
+        je      .nb
+        call    k_brk                   ; src/fmkey.asm: the BREAK key
+.nb:    call    tickfl                  ; src/fmcon.asm: the screen (not while FMDW.SYS sets 0040:00F4h)
 %else
 %ifdef VRAM_IBM
         call    v_flush

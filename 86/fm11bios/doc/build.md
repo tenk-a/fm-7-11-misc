@@ -24,14 +24,14 @@ bld\build.bat
 6809 のルーチン (`src/*.s09` は `make gen09`、`test/asm/*.s09`) には
 as63 も使う。
 
-| 出力                   | 中身                                                                       | make                              |
-|------------------------|----------------------------------------------------------------------------|-----------------------------------|
-| `bin/unified/`         | `fmboot.bin` `fmbios.bin` (起動ディスク用)                                 | `u`                               |
-| `bin/<名前>/`          | 任意の定義で作ったシム                                                     | `shim NAME=名前 CONFLAGS="-D..."` |
-| `bin/dos/`             | `FMDW.SYS` `FMANSI.SYS` `DWTIME.COM` `FM11MODE.COM` `FMNLS.SYS` `FMGX.COM` | `progs`                           |
-| `bin/boot/edrboot.bin` | EDR-DOS のブートセクタ                                                     | `progs`                           |
-| `bin/test/`            | `test/asm/*.asm` → `.COM`                                                 | `tools`                           |
-| `cmds/mkfm11dos`       | 起動ディスクのイメージを作るツール                                         | `progs`                           |
+| 出力                   | 中身                                                                                                | make                              |
+|------------------------|-----------------------------------------------------------------------------------------------------|-----------------------------------|
+| `bin/unified/`         | `fmboot.bin` `fmbios.bin` (起動ディスク用)                                                          | `u`                               |
+| `bin/<名前>/`          | 任意の定義で作ったシム                                                                              | `shim NAME=名前 CONFLAGS="-D..."` |
+| `bin/dos/`             | `FMDW.SYS` `FMANSI.SYS` `DWTIME.COM` `FM11MODE.COM` `FMNLS.SYS` `FMGX.COM` `FMHD.SYS` `FMHDFMT.COM` | `progs`                           |
+| `bin/boot/edrboot.bin` | EDR-DOS のブートセクタ                                                                              | `progs`                           |
+| `bin/test/`            | `test/asm/*.asm` → `.COM`                                                                          | `tools`                           |
+| `cmds/mkfm11dos`       | 起動ディスクのイメージを作るツール                                                                  | `progs`                           |
 
 - `make win` で Windows 用の `cmds/mkfm11dos.exe` を作る
   (mingw-w64 の g++。変数 `WCXX` で変えられる)。

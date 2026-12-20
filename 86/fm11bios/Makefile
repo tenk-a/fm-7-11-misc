@@ -8,7 +8,7 @@ CFG     ?= 2
 MKFM    := cmds/mkfm11dos
 SHIMSRC := src/fmbios.asm src/fmvram.asm src/fmems.asm src/fmkj.asm src/fmkjeng.inc src/fmxteng.inc src/fmstreng.inc \
            src/fmcon.asm src/fmmed.asm src/fmkey.asm src/fmcp437.inc
-DOSPROG := $(addprefix bin/dos/,FMDW.SYS FMANSI.SYS DWTIME.COM FM11MODE.COM FMNLS.SYS FMGX.COM)
+DOSPROG := $(addprefix bin/dos/,FMDW.SYS FMANSI.SYS DWTIME.COM FM11MODE.COM FMNLS.SYS FMGX.COM FMHD.SYS FMHDFMT.COM)
 TESTS   := $(basename $(notdir $(wildcard test/asm/*.asm)))
 UFLAGS   = -DUNIFIED -DDEFCFG=$(CFG) -DVRAMTOP=$(VRAMTOP)
 
@@ -57,6 +57,12 @@ bin/dos/FMNLS.SYS: src/fmnls.asm
 	@mkdir -p bin/dos
 	$(NASM) -f bin -o $@ $<
 bin/dos/FMGX.COM: src/fmgx.asm src/fmgxeng.inc thirdparty/vgafont16/vgafont16.inc thirdparty/shinonome16/shnm16.inc
+	@mkdir -p bin/dos
+	$(NASM) -f bin -o $@ $<
+bin/dos/FMHD.SYS: src/fmhdsys.asm src/fmmdc.inc
+	@mkdir -p bin/dos
+	$(NASM) -f bin -o $@ $<
+bin/dos/FMHDFMT.COM: src/fmhdfmt.asm src/fmmdc.inc
 	@mkdir -p bin/dos
 	$(NASM) -f bin -o $@ $<
 bin/boot/edrboot.bin: src/edrboot.asm

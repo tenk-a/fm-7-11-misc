@@ -1,13 +1,10 @@
 # VZ-Misc
 
-FM-11 の MS-DOS / EDR-DOS のディスクに入れる VZ Editor 1.6 のためのもの。
-VZ Editor 本体 (86/VZEditor、github.com/vcraftjp/VZEditor) は変えずに、
-そのソースをビルドして、できた COM をディスクに入れる。
+FM-11 の MS-DOS / EDR-DOS のディスクに入れる VZ Editor 1.6 を作る。
+[VZ Editor のソース](https://github.com/vcraftjp/VZEditor)
+(`86/VZEditor`) をそのままビルドし、FM-11 用の定義 `src/AXFM.DEF` を足す。
 
-| ファイル        | 中身                                                        |
-|-----------------|-------------------------------------------------------------|
-| `bld/build.ps1` | VZ のビルド (DOSBox-X で MS-DOS 4.0 の MASM、LINK、EXE2BIN) |
-| `src/AXFM.DEF`  | FM-11 用の定義 (`VZIBMJ.DEF` に足して `VZIBMAX.DEF` などに) |
+実装・作業は AI (主:Claude code、副:codex) まかせ。
 
 ## ビルド
 
@@ -18,11 +15,8 @@ VZ Editor 本体 (86/VZEditor、github.com/vcraftjp/VZEditor) は変えずに、
 86\VZ-Misc\bld\build.ps1 -Hard TOOLS
 ```
 
-`-Hard` は VZ の `mk.bat` の機種 (US、IBMJ、IBMAX など)。`TOOLS` は
-`VMAP.COM` と `ZCOPY.COM`。できたものは `bin/` に入る。
-MS-DOS 4.0 のソース (86/MS-DOS) の `v4.0/src/TOOLS` と DOSBox-X が要る
-(`-Tools`、`-DosBox` で場所を替えられる)。
+`-Hard` は VZ の `mk.bat` の機種。`TOOLS` は `VMAP.COM` と `ZCOPY.COM`。
+できたものは `bin/` に入る。
 
-
-##
-実装・作業は AI (主:Claude code、副:codex) まかせ。
+DOSBox-X と、MS-DOS 4.0 のソース (`86/MS-DOS`) の `v4.0/src/TOOLS` が要る。
+場所は `-DosBox` と `-Tools` で替えられる。

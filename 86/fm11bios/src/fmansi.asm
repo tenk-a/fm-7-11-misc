@@ -1,4 +1,4 @@
-; FMANSI.SYS - DOS console (CON) driver for the FM-11 shim: the $FF commands of 9dOS and the PC-98 ESC sequences
+; FMANSI.SYS - DOS console (CON) driver for the FM-11 shim: the $FF commands and the PC-98 ESC sequences
 
         bits    16
         cpu     8086

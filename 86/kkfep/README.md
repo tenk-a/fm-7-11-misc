@@ -1,8 +1,7 @@
 # kkfep (MS-DOS / EDR-DOS 版)
 
 MS-DOS / EDR-DOS 用の軽いかな漢字変換 FEP。  
-FM-11 EX/BS の DOS (`86/MS-DOS/v4.0-FM11`、`86/edrdos/fm11`)、
-PC/AT (DOS/V、英語 DOS)、PC-98 で動く。  
+FM-11 EX/BS、PC/AT (DOS/V、英語 DOS)、PC-98 で動く。  
 ローマ字かカナキーで読みを入れ、SPACE で変換する。
 
 実装・作業の大半は AI (主:Claude code、副:codex) まかせ。
@@ -18,8 +17,7 @@ PC/AT (DOS/V、英語 DOS)、PC-98 で動く。
 
 ## 入れ方
 
-本体と辞書を同じ場所に置き、CONFIG.SYS か AUTOEXEC.BAT (プロンプト) の
-どちらかで組み込む。
+本体と辞書を同じ場所に置き、CONFIG.SYS か AUTOEXEC.BAT で組み込む。
 
 ```
 DEVICE=KKFEP.SYS [辞書] [/K:hhhh] [/M | /D] [/C:n] [/E:n] [/ON]
@@ -28,12 +26,8 @@ KKFEP [辞書] [/K:hhhh] [/M | /D] [/C:n] [/E:n] [/ON] [/H]
 
 PC-98 は `KKFEP98.SYS` / `KKFEP98` (`/M` `/D` `/H` は無い)。
 
-- `KKFEP.COM` は 2 回目の実行では何もしない。外す手段は無い。
-- FM-11 の XT 構成は、CONFIG.SYS の時点で使えるメモリがごく少ないので、
-  `DEVICE=KKFEP.SYS` も `INSTALL=KKFEP.COM` も入らない。
-  `KKFEP.COM` をプロンプトか AUTOEXEC.BAT から使う。
-- 起動時に `KKFEP: EMS n KB`、`KKFEP: blocks read from the disk, cache n KB` か
-  `KKFEP: cache n KB`、`KKFEP: memory n KB` (常駐する通常メモリ) と出る。
+FM-11 の XT 構成では、メモリが足りず CONFIG.SYS からは組み込めない。
+AUTOEXEC.BAT で `KKFEP.COM` を使う。常駐は外せない。
 
 | オプション | 中身                                                            |
 |------------|-----------------------------------------------------------------|
@@ -58,14 +52,13 @@ PC-98 は `KKFEP98.SYS` / `KKFEP98` (`/M` `/D` `/H` は無い)。
 | `KKD64.DIC` `KKD32.DIC` | 64KB / 32KB | メモリに置く                                                                 |
 | `KKDMAX.DIC`            | 300KB       | pubdic+ を落とさず全部。EMS か、2HD・DriveWire などに置く。2D には入らない   |
 
-- EMS があれば、辞書を入るだけ EMS に置く。  
+- 辞書は入るだけ EMS に置く。  
   残りは、小さければ通常メモリに置き、大きければ使うたびにディスクから読む。
-- KKDIC.DIC も KKDMAX.DIC も、EMS に全部入れば常駐は約 35KB
-  (`/C:2` で約 29KB)。EMS が無く全部通常メモリなら約 317KB / 325KB。
-- FM-11 の XT 構成で `KKFEP KKD96.DIC /H` とすると、EMS に辞書 96KB と
-  本体 26KB を置き、通常メモリに残るのは 1KB。
-- ディスクから読めるのは、FM-11 は A:〜D:、PC/AT は A: B: (フロッピー)。  
-  PC-98 はディスクから読む方式が無く、EMS と通常メモリに置く。
+- 辞書が EMS に全部入れば、常駐は約 35KB (`/C:2` で約 29KB)。
+- FM-11 の XT 構成で `KKFEP KKD96.DIC /H` とすると、
+  通常メモリに残るのは 1KB。
+- ディスクから読めるのは、FM-11 は A:〜D:、PC/AT は A: B: だけ。  
+  PC-98 はディスクからは読まない。
 
 ## キー
 
@@ -76,24 +69,12 @@ PC-98 は `KKFEP98.SYS` / `KKFEP98` (`/M` `/D` `/H` は無い)。
 | FM-11、PC/AT | F10 (PF10) | INT 16h の AX (16 進)。既定 `4400`                         |
 | PC-98        | CTRL+XFER  | INT 18h の AX。XFER `3500`、SHIFT+XFER `A500`、既定 `B500` |
 
-入にしてから読みを打ち、SPACE で変換、ENTER で確定する。
-未確定の文字がある間の F10 は、入/切ではなく半角英数への変換になる。
+未確定の文字がある間の F10 は、半角英数への変換になる。
 
-### エミュレーターで使うとき
-
-入/切のキーは、エミュレーターやそれを動かす OS が先に使ってしまうと、
-DOS まで届かない。読みの入力、SPACE、ENTER は普通の字のキーなので届く。
-
-- F10 は、Windows ではウィンドウのメニューを選ぶキーでもある。  
-  FM-11 のエミュレーター Fm11.exe では、F10 を押しても入にならない。
-- PC-98 の XFER は、PC の「変換」キーに割り当てるエミュレーターが多く、
-  Windows の日本語入力が先に使うことがある。
-- 届かないときは `/K:` で別のキーにする。  
-  FM-11 と PC/AT は F9 が `/K:4300`、SHIFT+F10 が `/K:5D00`。  
-  PC-98 は SHIFT+XFER が `/K:A500`。
-- `/ON` を付けると、入/切のキーを押さなくても最初から入力できる。
-
-ほかのエミュレーターで F10 や XFER が届くかは、まだ確かめていない。
+エミュレーターでは、F10 や XFER を Windows が先に使ってしまい、
+DOS に届かないことがある (Fm11.exe の F10 など)。
+`/K:` で別のキーにするか、`/ON` で最初から入にしておく。  
+FM-11 と PC/AT は F9 が `/K:4300`、SHIFT+F10 が `/K:5D00`。
 
 ### 入力と変換
 
@@ -116,28 +97,19 @@ DOS まで届かない。読みの入力、SPACE、ENTER は普通の字のキ�
 
 PC-98 では F6〜F10 は f･6〜f･10。
 
-未確定の文字はカーソルの位置にそのまま出る (別の行の窓は無い)。
-
 ## アプリケーションからの制御
 
 MS-KANJI API (デバイス `MS$KANJI`) と $IAS (INT 16h AH=13h / 14h) に応える。  
 VZ Editor など、これらで FEP の入/切を制御するプログラムから使える。
 
-## ライセンス
-
-KKFEP 本体と辞書は別のライセンス。
-
-- KKFEP 本体 (KKFEP.SYS / .COM、KKFEP98.SYS / .COM、KKTEST.COM とそのソース):  
-  zlib ([LICENSE](LICENSE))。配るときは同じ文の `KKFEP.TXT` を添える。
-- 辞書: 元にした辞書のライセンスに従う。KKFEP のライセンスはかからない。  
-  辞書はどれも pubdic+ から作り、許諾文は `KKDIC.TXT` (`KKDMAX.TXT` は同じ文)。  
-  著作権表示と許諾文を残せば、使用・複製・改変・配布は自由 (無保証)。  
-  配るときは `KKDIC.TXT` を添える。
-
 ## 関連文書
 
 - ビルドと検査: [doc/build.md](doc/build.md)
 - 内部の作り: [doc/tec_memo.md](doc/tec_memo.md)
-- 設計全体: [doc/kkfep.md](../../doc/kkfep.md)。  
-  辞書と C の参照エンジンは [tools/kkdic](../../tools/kkdic)
-- 6809 版 (9dOS、NitrOS-9): [09/kkfep](../../09/kkfep/README.md)
+- 辞書と C の参照エンジンは [tools/kkdic](../../tools/kkdic)
+- 6809 版 (NitrOS-9): [09/kkfep](../../09/kkfep/README.md)
+
+## ライセンス
+
+- 本体: zlib License ([LICENSE](LICENSE))。配るときは `KKFEP.TXT` を添える。
+- 辞書: 元の pubdic+ の許諾に従う。配るときは `KKDIC.TXT` を添える。

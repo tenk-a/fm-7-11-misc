@@ -84,7 +84,7 @@ k_key:  cmp     byte [kdir], 2
 
 k_x:    xor     bx, bx
         test    ah, 2
-        jnz     .brk
+        jnz     .no
         test    ah, 1
         jnz     .spc
         or      al, al
@@ -148,12 +148,6 @@ k_x:    xor     bx, bx
         ret
 .no:    stc
         ret
-.brk:   cmp     al, 1
-        jne     .no
-        int     1Bh
-        xor     ax, ax
-        xor     bx, bx
-        jmp     short .set
 .spc:   mov     ah, al
         and     al, 1Fh
         jz      .no
@@ -200,6 +194,31 @@ k_age:  push    ds
         and     byte [417h], 0F0h
 .r:     pop     ds
         ret
+
+k_brk:  mov     dx, 0FD04h
+        in      al, dx
+        and     al, 2
+        cmp     al, [kbrk]
+        mov     [kbrk], al
+        jbe     .r
+        push    bx
+        push    cx
+        push    si
+        push    di
+        push    bp
+        push    es
+        xor     ax, ax
+        mov     [kbchar], ax
+        inc     ax
+        mov     [kbvalid], al
+        int     1Bh
+        pop     es
+        pop     bp
+        pop     di
+        pop     si
+        pop     cx
+        pop     bx
+.r:     ret
 
 kmsk:   cmp     al, [kmask]
         je      .r
@@ -284,8 +303,8 @@ kkana:  db      S(34h), S(1Bh), S(2Bh), S(33h), S(35h), S(0Bh), S(04h), S(12h), 
         db      7Dh, 04h, 12h, 05h, 06h, 07h, 14h, 22h, 23h, 28h, 30h, 2Dh, 20h, 13h, 19h, 2Eh
         db      10h, 1Eh, 2Ch, 11h, 1Fh, 16h, 17h, 02h, 33h, 25h, 21h, 2Fh, 03h, 0Dh, 0Ch, 24h
         db      31h, 2Bh, 35h, 32h, 08h, 09h, 0Ah, 18h, 26h, 34h, 27h, 73h, 0Bh, 15h, 1Ah, 1Bh
-kgra:   db      2Ch, 2Dh, 2Eh, 2Fh, 30h, 31h, 32h, 33h, 34h, 0, 1Ah, 83h, 82h, 19h, 26h, 0
-        db      0, 0, 0, 0, 28h, 1Eh, 1Fh, 35h, 0, 27h, 0, 0, 14h, 15h, 22h, 23h
+kgra:   db      2Ch, 2Dh, 2Eh, 2Fh, 30h, 31h, 32h, 33h, 34h, 27h, 1Ah, 83h, 82h, 19h, 26h, 0
+        db      0, 0, 0, 0, 28h, 1Eh, 1Fh, 35h, 0, 0, 0, 0, 14h, 15h, 22h, 23h
         db      0, 0, 0, 0, 12h, 13h, 20h, 21h, 17h, 18h, 24h, 25h, 2Bh, 1Bh, 0, 0
         db      16h, 0, 7Ch, 7Dh, 7Eh, 7Fh, 80h, 81h, 11h, 78h, 79h, 7Ah, 7Bh, 10h, 0, 0
         times   1000 - ($ - $$) db 0
@@ -294,3 +313,4 @@ kmask:  db      10h
 kpf:    db      0
 ktick:  dw      0
 kpfc:   db      2Ah, 0, 2, 0FFh, 0
+kbrk:   db      2

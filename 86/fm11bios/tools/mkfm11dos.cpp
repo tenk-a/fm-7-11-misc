@@ -136,12 +136,26 @@ static void dosName(const std::string& path, std::string& n, std::string& e) {
     if (n.size() > 8 || e.size() > 3) die("not an 8.3 name: " + base);
 }
 
+static bool wild(const char* p, const char* s) {
+    for (; *p; p++, s++) {
+        if (*p == '*') {
+            for (p++; ; s++) {
+                if (wild(p, s)) return true;
+                if (!*s) return false;
+            }
+        }
+        if (!*s || (*p != '?' && toupper((unsigned char)*p) != *s)) return false;
+    }
+    return !*s;
+}
+
 static int cmdBuild(int argc, char** argv) {
     if (argc < 3) die("usage: mkfm11dos build OUT.2hd|OUT.2d\n"
                       "    [--sector512|--sector1024|--2d] [--data] --stage0 F --msboot F --shim F\n"
-                      "    FILE... [--dir NAME FILE...] [--tree DIR]");
+                      "    [--ro PATTERN]... FILE... [--dir NAME FILE...] [--tree DIR]");
     std::string out = argv[2], stage0, msboot, shim;
     bool data = false;
+    std::vector<std::string> ro;                    // 8.3 name patterns (* ?) of the read-only files
     std::vector<std::string> files, fdir;           // fdir[i]: the directory of files[i] ("" = the root)
     std::vector<std::string> dirs;
     std::string curdir;
@@ -186,6 +200,7 @@ static int cmdBuild(int argc, char** argv) {
         else if (a == "--sector1024") setLayout(1024);
         else if (a == "--2d") setLayout2d();
         else if (a == "--data") data = true;
+        else if (a == "--ro" && i + 1 < argc) ro.push_back(argv[++i]);
         else if (a == "--stage0" && i + 1 < argc) stage0 = argv[++i];
         else if (a == "--msboot" && i + 1 < argc) msboot = argv[++i];
         else if (a == "--shim" && i + 1 < argc) shim = argv[++i];
@@ -263,6 +278,9 @@ static int cmdBuild(int argc, char** argv) {
         dosName(files[i], e.name, e.ext);
         e.size = (uint32_t)d.size();
         e.attr = (!data && i < 2 && fdir[i].empty()) ? 0x27 : 0x20;
+        for (auto& p : ro) {
+            if (wild(p.c_str(), (e.ext.empty() ? e.name : e.name + "." + e.ext).c_str())) e.attr |= 0x01;
+        }
         alloc(d, e.first);
         if (fdir[i].empty()) ents.push_back(e);
         else dents[std::find(dirs.begin(), dirs.end(), fdir[i]) - dirs.begin()].push_back(e);

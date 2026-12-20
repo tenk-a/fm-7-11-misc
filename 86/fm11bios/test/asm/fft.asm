@@ -1,4 +1,4 @@
-; FFT.COM - FMANSI.SYS: the $FF commands of 9dOS (FF number arguments; u8 = value + 32, s8 = value + 128) through DOS (handle 1),
+; FFT.COM - FMANSI.SYS: the $FF commands (FF number arguments; u8 = value + 32, s8 = value + 128) through DOS (handle 1),
 ; the control code mode 0 (row 18) and the last line in the raw mode of the device.  Waits for a key at the end.
         bits 16
         cpu 8086

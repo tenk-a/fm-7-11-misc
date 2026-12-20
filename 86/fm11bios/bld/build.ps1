@@ -51,7 +51,7 @@ foreach ($s in $shims) {
 
 NewDir bin\dos
 $progs = @(@('FMDW.SYS', 'fmdwsys'), @('FMANSI.SYS', 'fmansi'), @('DWTIME.COM', 'dwtime'), @('FM11MODE.COM', 'fm11mode'),
-           @('FMNLS.SYS', 'fmnls'), @('FMGX.COM', 'fmgx'))
+           @('FMNLS.SYS', 'fmnls'), @('FMGX.COM', 'fmgx'), @('FMHD.SYS', 'fmhdsys'), @('FMHDFMT.COM', 'fmhdfmt'))
 foreach ($p in $progs) { Run $Nasm @('-f', 'bin', '-o', "bin/dos/$($p[0])", "src/$($p[1]).asm") }
 NewDir bin\boot
 Run $Nasm @('-f', 'bin', '-o', 'bin/boot/edrboot.bin', 'src/edrboot.asm')

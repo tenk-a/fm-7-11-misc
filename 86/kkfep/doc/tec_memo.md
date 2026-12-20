@@ -1,6 +1,5 @@
 # kkfep (MS-DOS / EDR-DOS 版) の内部
 
-設計全体は [doc/kkfep.md](../../../doc/kkfep.md)、
 辞書と C の参照エンジンは [tools/kkdic](../../../tools/kkdic)。
 
 ## 常駐
