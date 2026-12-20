@@ -1,0 +1,14 @@
+# nitrosix9 /etc/rc: run by sysgo at boot (with sh)
+echo nitrosix9 on NitrOS-9 Level 2
+# the machine, the memory and the CPU
+fminfo -w
+# the time from the DriveWire server, if there is one
+dwtime -q
+# without a real time clock (FM-11, MB-S1), ensuretm asks for the time
+if [ -f /bin/ensuretm ]; then ensuretm; fi
+date
+# kana-kanji input (not on the MB-S1): PF10 switches it on and off
+if [ -f /bin/tkkfep ]; then
+tkkfep /dd/sys/tkkdic.dic < /Term &
+# the larger kkfep instead: kkfep /dd/sys/kkdic.dic < /Term &
+fi

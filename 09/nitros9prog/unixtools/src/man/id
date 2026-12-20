@@ -1,0 +1,7 @@
+id - the user and group of this process
+
+id [-ugn]     uid=0(root) gid=0
+  -u  the user number only   -g  the group number only
+  -n  with -u or -g: the name instead of the number
+The user is the OS-9 user number (F$ID); the name and the group come
+from /etc/passwd (name:password:uid:gid:...).

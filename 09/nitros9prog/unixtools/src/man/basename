@@ -1,0 +1,5 @@
+basename - the last name of a path
+
+basename path [suffix]
+The / at the end are taken off, then all up to the last /; suffix too
+when the name ends with it (and is not only it).  "/" gives "/".

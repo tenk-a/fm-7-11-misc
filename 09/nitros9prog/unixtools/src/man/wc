@@ -1,0 +1,5 @@
+wc - count lines, words and bytes
+
+wc [-lwc] [file ...]
+  -l lines   -w words   -c bytes   (none: all three, in that order)
+No file, or "-": the standard input.  More than one file: a total.

@@ -1,81 +1,96 @@
 # fm-7-11-misc
 
-FM-7 系 / FM-8 / FM-11 向けの雑多なプログラム群。  
-OS の移植、そのためのツール、ディスクイメージをソースから作るスクリプトを置く。
+FM-7 系 / FM-11 向けの雑多なプログラム群。  
+OS の移植やツール類等。
 
 実装や作業は、ほぼほぼ AI (主:Claude code、副:codex) 任せ。
 
-
 ## 移植や作成物
 
-| 内容                                                          | バイナリ | ビルド環境     |
-|---------------------------------------------------------------|----------|----------------|
-| [MS-DOS 4.0 for FM-11](https://github.com/tenk-a/MS-DOS)      | [Release](https://github.com/tenk-a/MS-DOS/releases) | Windows        |
-| [Enhanced DR-DOS for FM-11](https://github.com/tenk-a/edrdos) | [Release](https://github.com/tenk-a/edrdos/releases) | Windows        |
-| [かな漢字変換](86/kkfep/README.md) for DOS                    | (各osに含) | Windows        |
-| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md)  ディスクイメージの操作、DriveWire のホスト他 | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Windows, Linux |
+| 内容                                                                           | 対応機種                 | バイナリ                                                   | ビルド環境     |
+|--------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------|----------------|
+| [NitrOS-9](doc/build_nitros9.md)                                               | FM-7 系、FM-11、S1、BML3 | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Linux (WSL)    |
+| [MS-DOS 4.0](https://github.com/tenk-a/MS-DOS)                                 | FM-11                    | [Release](https://github.com/tenk-a/MS-DOS/releases)       | Windows        |
+| [Enhanced DR-DOS](https://github.com/tenk-a/edrdos)                            | FM-11                    | [Release](https://github.com/tenk-a/edrdos/releases)       | Windows        |
+| [かな漢字変換 (DOS)](86/kkfep/README.md)                                       | FM-11、PC-98、PC/AT      | (各osに含)                                                 | Windows        |
+| [各種ツール](https://github.com/tenk-a/fm-7-11-misc/tree/main/tools/README.md) | Windows、Linux、DOS      | [Release](https://github.com/tenk-a/fm-7-11-misc/releases) | Windows, Linux |
 
-
-対象ごとの作り方は、下のそれぞれの節。
 
 ## 作る環境
 
-開発は Windows を基本とし、対象 (OS、アプリ) によっては
-WSL (Linux、Ubuntu) を使う。
+開発は基本 Windows、対象によっては WSL (Linux、Ubuntu) を使う。
 
 - Windows 側: MS-DOS 関係、Windows 用のツール
 - WSL 側: 6809 系の OS
 
 ## フォルダ
 
-| フォルダ      | 中身                                               |
-|---------------|----------------------------------------------------|
-| `86\`         | 8088 向けのプログラム                              |
-| `machine\`    | 機種ごとのプログラムと説明                         |
-| `tools\`      | ホスト側 (Windows、Linux) で動くツール             |
-| `cmds\`       | 作るためのスクリプトと、集めたツールの実行ファイル |
-| `doc\`        | ビルドの説明、ディスクイメージの名前の決まり       |
-| `thirdparty\` | setup が取ってきたツール                           |
-| `dist\`       | 集めたディスクイメージ                             |
+| フォルダ      | 中身                                       |
+|---------------|--------------------------------------------|
+| `09/`         | 6809 プログラム                            |
+| `86/`         | 8088 プログラム                            |
+| `machine/`    | 機種ごとのプログラム等                     |
+| `tools/`      | ホスト側 (Windows、Linux) で動くツール     |
+| `cmds/`       | スクリプト（バッチ）やツールの実行ファイル |
+| `doc/`        | ドキュメント類                             |
+| `thirdparty/` | 外部 ツールやライブラリ                    |
+| `dist/`       | ディスクイメージ置き場                     |
 
-- ディスクイメージの名前の決まりは [doc/diskimage.md](doc/diskimage.md)。
 - ツールの一覧は [tools/README.md](tools/README.md)。
+- ディスクイメージは MSDOS での書込を考慮し 8.3 形式.
+  名前のルールは [doc/diskimage.md](doc/diskimage.md)。
 
-## ホスト側のツール
+## ホスト側ツール
 
-`tools\` のツールは、対象のビルドの中で要るものが作られ、`cmds\` に集まる。
+`tools/` のツールは、対象のビルドの中で要るものが作られ、`cmds/` に入れる。  
 ツールだけを作るときは次のスクリプト。
 
 | スクリプト           | すること                                       |
 |----------------------|------------------------------------------------|
-| `tools\allbuild.bat` | `tools\` のツールを全部作って `cmds\` に集める |
-| `tools\init.bat`     | できているツールを `cmds\` に集める            |
+| `tools/allbuild.bat` | `tools/` のツールを全部作って `cmds/` に入れる |
+| `tools/init.bat`     | できているツールを `cmds/` に入れる            |
 
-- MinGW-w64 (gcc、g++) と cmake を使う。
+- MinGW-w64 (gcc、g++)、 cmake 使用。
 - Linux (WSL) では `tools/allbuild.sh` と `tools/init.sh`。
 
-## FM-11 EX/BS (8088): MS-DOS 4.0 と EDR-DOS
+## NitrOS-9  (FM-7 系、FM-11、MB-S1、BML3)
 
-FM-11 EX/BS (8088) 用の MS-DOS 4.0 と EDR-DOS のディスクイメージを、
-ソースから作る。
+OS-9 互換OSの NitrOS-9 の移植。  
 
-### 作れるもの
+| 機種                                                                 | ディスクイメージ                        | 使い方                                             |
+|----------------------------------------------------------------------|-----------------------------------------|----------------------------------------------------|
+| FM-7 / FM-77 (L1)、 FM77AV [2D]  / FM77AV20以降 [2DD] (L1,L2)        | `ni77*` `ni7a*` `ni20*` `ni40*` `ni4e*` | [fm7-nitros9.md](doc/package/fm7-nitros9.md)       |
+| FM-11 (Level 1、2、6309 用の Level 2)                                | `ni10*` `ni11*`                         | [fm11ad-nitros9.md](doc/package/fm11ad-nitros9.md) |
+| MB-S1、BML3 (Level 1。EmuB-S1 用)                                    | `nis1*` `nil3*`                         | [mb-s1-nitros9.md](doc/package/mb-s1-nitros9.md)   |
+| nitrosix9(仮): FM-11、FM77AV20 以降、MB-S1 (OS-9 カード。EmuB-S1 用) | `nx11*` `nx20*` `nxs1*`                 | [nitrosix9](09/nitrosix9/README.md)                |
 
-| できるもの                                                | 場所           |
-|-----------------------------------------------------------|----------------|
-| MS-DOS 4.0 のディスクイメージ (`md*.d77`、`md11dwhd.img`) | `dist\fm11bs\` |
-| EDR-DOS のディスクイメージ (`ed*.d77`、`ed11dwhd.img`)    | `dist\fm11bs\` |
-| Windows 用のツール (`*.exe`)                              | `cmds\`        |
+※ nitrosix9(仮) はコマンドやフォルダ構成を UNIX 風にしてみた
+ディストリビューションのお試しです。
 
-- ディスクイメージは d77 形式。
-- 中身と使い方は、setup の後にできる次の文書。
-  - MS-DOS 4.0: `86\MS-DOS\v4.0-FM11` の `README.md`、`MANUAL.md`、
-    `diskimage\README.md`
-  - EDR-DOS: `86\edrdos\fm11` の `README.md`、`diskimage\README.md`
 
-### 用意しておくもの
+Linux か WSL に LWTOOLS と ToolShed を入れて、次を動かす。
 
-Windows 10 以降 (64 ビット) と、次の 3 つ。
+```
+sh cmds/nitros9.sh
+```
+
+ディスクイメージは `dist/` にできる。
+詳しくは [doc/build_nitros9.md](doc/build_nitros9.md)。
+
+### 関係するフォルダ
+
+| フォルダ               | 中身                                                                           |
+|------------------------|--------------------------------------------------------------------------------|
+| `09/NitrOS9`           | NitrOS-9 の移植版 (setup が取ってくる)                                         |
+| `09/nitros9prog`       | UNIX 風のシェルとコマンド                                                      |
+| `09/nitrosix9`         | NitrOS9 のフォルダ構成やコマンドを UNIX 風にしたディストリビューションのお試し |
+| `09/kkfep`             | かな漢字変換 `tkkfep`                                                          |
+| `machine/mb-s1/altrom` | MB-S1 と BML3 の起動用の代替 ROM                                               |
+
+
+## MS-DOS 4.0 / EDR-DOS (FM-11 EX/BS)
+
+Windows 10 以降 (64 ビット) で、次の 3 つを入れておく。
 
 | ソフト               | 使う所                               |
 |----------------------|--------------------------------------|
@@ -83,98 +98,55 @@ Windows 10 以降 (64 ビット) と、次の 3 つ。
 | DOSBox-X             | MS-DOS 4.0 本体と VZ Editor のビルド |
 | MinGW-w64 (gcc、g++) | Windows 用のツールのビルド           |
 
-- DOSBox-X は `dosbox-x.exe` を PATH に置くか、
-  その場所を環境変数 `FM711MISC_DOSBOX` に入れる。
-- MinGW-w64 は `gcc.exe` のあるフォルダを PATH に置くか、
-  環境変数 `FM711MISC_MINGW` に入れる。
-- 環境変数は `cmds\config.bat` に書いておける (`set 名前=値` の並び)。
+DOSBox-X と MinGW-w64 は PATH に置くか、`cmds/config.bat` に場所を書く。
 
-ほかに要るもの (NASM、Open Watcom v2、JWasm、as63、外のソース) は、
-下の setup が取ってくる。
+```
+set FM711MISC_DOSBOX=C:/DOSBox-X/dosbox-x.exe
+set FM711MISC_MINGW=C:/mingw64/bin
+```
 
-### 手順
+コマンドプロンプトで次を動かす。
 
-1. 上の 3 つを入れる。
-2. このリポジトリを好きなフォルダに置く。
-3. コマンドプロンプトで、そのフォルダから次を動かす。
-   ```
-   cmds\all.bat
-   ```
-4. `dist\fm11bs\` にディスクイメージができる。
+```
+cmds/all.bat
+```
 
-- setup はネットワークからソースとツールを取ってくる。
-- ビルドの間、DOSBox-X の窓が何度か開いて閉じる。
-- やり直すときも同じ。もうあるものは取ってこない。
-
-### setup が置くもの
-
-すべてこのフォルダの中に置く。  
-Windows へのインストール (PATH やレジストリの変更) はしない。  
-消すときは、そのフォルダを消す。
-
-| 置き場所                       | 中身                                                   | 取ってくる所 (GitHub ほか) |
-|--------------------------------|--------------------------------------------------------|----------------------------|
-| `86\MS-DOS`                    | MS-DOS 4.0 の FM-11 版                                 | tenk-a/MS-DOS の `fm11`    |
-| `86\edrdos`                    | EDR-DOS の FM-11 版                                    | tenk-a/edrdos の `fm11`    |
-| `86\VZEditor`                  | VZ Editor                                              | vcraftjp/VZEditor          |
-| `tools\kkdic\thirdparty\canna` | かな漢字変換の辞書の元 (pubdic+)                       | canna-input/canna          |
-| `thirdparty\watcom`            | Open Watcom v2                                         | open-watcom/open-watcom-v2 |
-| `thirdparty\nasm`              | NASM 2.16.03                                           | nasm.us                    |
-| `thirdparty\bin\jwasm.exe`     | JWasm (ソースから gcc で作る)                          | Baron-von-Riedesel/JWasm   |
-| `thirdparty\bin\as63.exe`      | as63 (6809 / 6309 のアセンブラ。ソースから gcc で作る) | tenk-a/as63                |
-| `thirdparty\infozip`           | Info-ZIP の UnZip 6.0、Zip 3.0 のソース                | LuaDist/unzip、LuaDist/zip |
-
-- NASM と Open Watcom v2 は、PATH にもうあればそれを使い、取ってこない。
-- 取ってきたアーカイブは `thirdparty\dl` に残る。
-
-### スクリプト
-
-| スクリプト        | すること                                             |
-|-------------------|------------------------------------------------------|
-| `cmds\all.bat`    | 下の setup、build、dist を順に行う                   |
-| `cmds\setup.bat`  | 外のソースとツールをそろえる                         |
-| `cmds\build.bat`  | ツール、DOS、ディスクイメージを作る                  |
-| `cmds\dist.bat`   | ディスクイメージを `dist\fm11bs\` に集める           |
-| `cmds\env.bat`    | ビルドに使うツールを PATH に入れる                   |
-| `cmds\config.bat` | 環境変数を書いておく所 (setup と build が最初に呼ぶ) |
-
-- `cmds\all.bat build` のように、段階を選べる (`setup` `build` `dist`)。
-- 個々のフォルダだけを作り直すときは、`call cmds\env.bat` の後に
-  そのフォルダのスクリプトを動かす。  
-  一覧と詳しい説明は [doc/build.md](doc/build.md)。
-- `cmds\build.bat` は、ディスクイメージに要るツールを cmake なしで作る。
+ほかに要るソースとツールをこのフォルダの中に取ってきて、
+ディスクイメージ (`md*.d77`、`ed*.d77`) を `dist/fm11bs/` に作る。
+途中で DOSBox-X の窓が何度か開く。  
+詳しくは [doc/build_msdos.md](doc/build_msdos.md)。
 
 ### 関係するフォルダ
 
-| フォルダ                | 中身                                                                |
-|-------------------------|---------------------------------------------------------------------|
-| `86\fm11bios`           | 起動部、IBM PC の ROM BIOS の代わりをする常駐部、FM-11 用のコマンド |
-| `86\kkfep`              | MS-DOS / EDR-DOS 用の軽いかな漢字変換 FEP                           |
-| `86\infozip`            | Info-ZIP の ZIP、UNZIP を MS-DOS 用に作る                           |
-| `86\VZ-Misc`            | VZ Editor を作ってディスクに入れるためのもの                        |
-| `machine\fm-11\romsave` | FM-11 の実機の ROM をファイルに保存するツール                       |
+| フォルダ                | 中身                                                              |
+|-------------------------|-------------------------------------------------------------------|
+| `86/fm11bios`           | 起動部、IBM PC の ROM BIOS の代わりをする常駐部、FM-11 用コマンド |
+| `86/kkfep`              | MS-DOS / EDR-DOS 用の軽いかな漢字変換 FEP                         |
+| `86/infozip`            | Info-ZIP の ZIP、UNZIP を MS-DOS 用に作る                         |
+| `86/VZ-Misc`            | VZ Editor を作ってディスクに入れるためのもの                      |
+| `machine/fm-11/romsave` | FM-11 の実機の ROM をファイルに保存するツール                     |
 
-## FM-11 エミュレータ
+## エミュレータ
 
-以下の FM-11 エミュレータをありがたく使わせていただいています。
+以下のエミュレータを利用させていただいています (ツール確認含む)。
 
-| エミュレータ | 作者                                             |                                              |
-|--------------|--------------------------------------------------|----------------------------------------------|
-| FM11.exe     | Nanno-net MIYAZAKI 師匠作. 8088 対応             | [site](http://nanno.bf1.jp/)                 |
-| XM⑪         | Ryu Takegami氏がxm7(PI.氏作)を元に作成. 6809のみ | [site](http://retropc.net/ryu/xm11/xm11.htm) |
+| エミュレータ      | 機種                | 作者 補記                       |                                              |
+|-------------------|---------------------|---------------------------------|----------------------------------------------|
+| FM11.exe          | FM-11 6809/8088/Z80 | MIYAZAKI (Nanno-net) 氏         | [site](http://nanno.bf1.jp/)                 |
+| XM7               | FM-7 系             | PI.氏/他                        | [site](http://retropc.net/ryu/xm7/)          |
+| XM⑪              | FM-11 6809          | たけがみりう氏 (xm7 を元に作成) | [site](http://retropc.net/ryu/xm11/xm11.htm) |
+| 77AVEMU           | FM-7 系             | captainys 氏                    | [site](https://github.com/captainys/77AVEMU) |
+| EmuB-S1           | MB-S1、BML3         | Sasaji 氏                       | [site](https://github.com/bml3mk5/EmuB-S1)   |
+| Neko Project 21/W | PC-98               | SimK 氏                         | [site](https://simk98.github.io/np21w/)      |
+| DOSBox-X          | PC/AT、PC-98        | joncampbell123 氏/他            | [site](https://dosbox-x.com/)                |
 
-## メモ
-
-- 実物を持っていないので、FM-11 に HDD があるということを失念… エミュ向思案TODO
 
 ## ライセンス
 
-ライセンスはフォルダごとに違う。`LICENSE` のあるフォルダは、それに従う。
+- `09/nitros9prog`、`09/nitrosix9`、`09/kkfep`、
+  `machine/mb-s1/altrom`、`86/fm11bios`、`86/kkfep`、`tools/`: zlib License
+- かな漢字変換の辞書: 元の pubdic+ の許諾に従う
+- NitrOS-9、MS-DOS 4.0、EDR-DOS、VZ Editor、Info-ZIP など:
+  それぞれのライセンス
 
-- `tools\` のツール: zlib License ([tools/LICENSE](tools/LICENSE))。
-- `86\fm11bios`: zlib License
-  ([86/fm11bios/LICENSE](86/fm11bios/LICENSE))。
-- `86\kkfep`: zlib License。辞書は元にした辞書の許諾に従う。
-- setup が取ってくるもの (MS-DOS 4.0、EDR-DOS、VZ Editor、Info-ZIP ほか) は、
-  それぞれのライセンス。
-  ディスクイメージには、入れたもののライセンス文が入っている。
+ロクに人間確認できていません...  

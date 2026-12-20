@@ -1,0 +1,47 @@
+nitrosix9: licenses
+
+nitrosix9 (sysgo, the files of /etc), its unix tools (sh and
+the commands of /bin with a page in /usr/share/man, the manual
+pages)
+  License: zlib, the text follows.
+
+@KK@tkkfep, kkfep (kana-kanji input)
+@KK@  License: zlib, the text is in /sys/kkfep.txt.
+@KK@  The zlib license covers the programs only. Their
+@KK@  dictionaries /sys/tkkdic.dic and /sys/kkdic.dic are made from
+@KK@  pubdic+ and follow the terms of pubdic+, in /sys/tkkdic.txt
+@KK@  and /sys/kkdic.txt.
+@KK@
+NitrOS-9 (OS9Boot, the kernel, the other commands of /bin,
+/sys/errmsg)
+  A community-maintained distribution of Microware OS-9
+  for the 6809 and 6309, by The NitrOS-9 Project:
+  https://github.com/nitros9project/nitros9
+  The NitrOS-9 sources carry no license file of their own.
+
+The ports of NitrOS-9 to the FM77AV / FM-11 / MB-S1
+  (the drivers, boot code, kernel parts and commands of
+  these machines)
+  https://github.com/tenk-a/nitros9
+
+----------------------------------------------------------------
+zlib License
+
+Copyright (C) 2026 9dOS Project
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any
+damages arising from the use of this software.
+
+Permission is granted to anyone to use this software for any
+purpose, including commercial applications, and to alter it and
+redistribute it freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you
+   must not claim that you wrote the original software. If you use
+   this software in a product, an acknowledgment in the product
+   documentation would be appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and
+   must not be misrepresented as being the original software.
+3. This notice may not be removed or altered from any source
+   distribution.

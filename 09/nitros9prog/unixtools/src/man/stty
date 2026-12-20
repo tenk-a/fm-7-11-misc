@@ -1,0 +1,12 @@
+stty - terminal settings (of the standard input)
+
+stty [-a]                 the settings
+stty setting ...
+  echo -echo              echo of the input
+  pause -pause            a pause after each page
+  onlcr -onlcr            a line feed after each carriage return
+  rows N                  lines a page
+  intr quit eof erase kill rprnt C    the special characters: C is a
+                          character, ^X (control), ^? or undef
+(the SCF options: PD.EKO PD.PAU PD.ALF PD.PAG PD.INT PD.QUT PD.EOF
+PD.BSP PD.DEL PD.RPR)

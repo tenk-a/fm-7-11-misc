@@ -1,0 +1,7 @@
+df - free disk space
+
+df [device ...]       (default DD; a device as D1, /D1 or /dev/d1)
+  Filesystem  1K-blocks  Used  Available  Use%  Mounted on
+From the raw device (/DEV@): LSN 0 (DD.TOT, DD.MAP, DD.BIT) and the
+allocation map from LSN 1 (a 0 bit is a free cluster).
+"Mounted on": / for DD, /DEV for the others (as the unix tools read paths).

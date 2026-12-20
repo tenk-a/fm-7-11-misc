@@ -1,0 +1,11 @@
+test - check files and compare strings and numbers
+
+test expression        (sh runs [ expression ] as test expression)
+  -e -f -d -r -w -x -s file   exists, a file, a directory, readable,
+                              writable, executable, not empty
+  -z -n string                empty, not empty
+  s1 = s2   s1 != s2
+  n1 -eq -ne -lt -le -gt -ge n2   (signed 16-bit)
+  ! expression    string (true when not empty)
+By the number of arguments, as POSIX.
+Exit status: 0 true, 1 false, 2 a bad expression.

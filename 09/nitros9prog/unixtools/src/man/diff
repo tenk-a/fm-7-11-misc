@@ -1,0 +1,12 @@
+diff - the lines that differ between two files
+
+diff [-q] file1 file2      ("-": the standard input)
+  -q  only "Files file1 and file2 differ"
+The changes that make file1 into file2, each as
+  NaM[,M]  (add)   N[,N]dM  (delete)   N[,N]cM[,M]  (change)
+then "< " the lines of file1, "---", "> " the lines of file2.
+The files are read into memory (more is asked for with F$Mem).  A
+change ends at the nearest pair of lines that are the same (the nearest
+first): not always the shortest diff, but a right one.  A last line
+without a line end counts as a line.
+Exit status: 0 the same, 1 different, 2 trouble.

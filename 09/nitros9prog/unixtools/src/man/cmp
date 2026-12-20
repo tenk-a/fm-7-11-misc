@@ -1,0 +1,6 @@
+cmp - compare two files byte by byte
+
+cmp [-ls] file1 file2      ("-": the standard input)
+  -l  each difference: byte number, the two bytes in octal
+  -s  nothing written
+Exit status: 0 the same, 1 different, 2 trouble.

@@ -1,0 +1,8 @@
+ps - list processes
+
+ps [-e]     -e: all processes (else those of this user)
+  PID PPID UID PRI S CMD
+S: R (running), S (waiting: sleeping or in a system call), T
+(suspended), Z (dead, not waited for).
+CMD: the name of the primary module.
+Only for Level 2 (F$GPrDsc, F$CpyMem); on Level 1: error 208.

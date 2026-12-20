@@ -1,0 +1,10 @@
+uname - the system name
+
+uname [-asnrvm]
+  -s  system name (default)   -n  node name ("nitrosix9")
+  -r  release                 -v  version (the machine of init)
+  -m  machine (the CPU)       -a  all of them
+From the OS name in the init module, "NitrOS-9/6809 Level 2 ...":
+the system is before /, the machine between / and the blank, the
+release after "Level ".
+Without this name in init: -s is "OS-9", -r, -v and -m "unknown".

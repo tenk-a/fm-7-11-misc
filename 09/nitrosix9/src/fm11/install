@@ -1,0 +1,20 @@
+# install - copy this system to the hard disk /W0 of the FM-11 and make it bootable (a sh script)
+#   format /w0 l     first (it erases the disk)
+#   /dd/HD/install
+if [ ! -f /hd/ipl.hd ]; then
+    echo "install: no /hd/ipl.hd" >&2
+    exit 1
+fi
+if [ -f /W0/OS9Boot ]; then
+    echo "install: /W0 has a system: format /w0 l first" >&2
+    exit 1
+fi
+cp /hd/os9boot.hd /W0/OS9Boot || exit 1
+cp /hd/kernel.hd /W0/OS9Kernel || exit 1
+hdboot /w0 /dd/hd/ipl.hd || exit 1
+for f in sysgo README LICENSE bin etc hd home lib sys usr; do
+    echo $f
+    cp -rp /dd/$f /W0 || exit 1
+done
+mkdir /W0/tmp /W0/var
+echo "done: set the machine to boot from the hard disk"

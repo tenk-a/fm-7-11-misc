@@ -21,8 +21,8 @@ if not exist %M%\build.ps1 (echo build.bat: no 86\MS-DOS, run setup.bat first& g
 if not exist 86\edrdos\fm11\cmds\build.bat (echo build.bat: no 86\edrdos, run setup.bat first& goto fail)
 if not exist 86\VZEditor\SRC (echo build.bat: no 86\VZEditor, run setup.bat first& goto fail)
 
-echo == tools: mkdwdisk, imgtod77, msdosImg2file, os9img2file, drivewire-svr, kkdic, dskimg
-for %%T in (mkdwdisk imgtod77 msdosImg2file) do (
+echo == tools: mkdwdisk, d77img, msdosImg2file, basicImg2file, os9img2file, drivewire-svr, kkdic, dskimg
+for %%T in (mkdwdisk d77img msdosImg2file basicImg2file) do (
     if not exist tools\%%T\bin mkdir tools\%%T\bin
     gcc -std=c99 -O2 -Wall -static -Itools\common\src -o tools\%%T\bin\%%T.exe tools\%%T\src\%%T.c
     if errorlevel 1 goto fail

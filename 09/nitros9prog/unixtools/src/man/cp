@@ -1,0 +1,10 @@
+cp - copy files
+
+cp [-fnpr] source dest
+cp [-fnpr] source ... directory
+  -r  (-R) copy directories and their contents
+  -p  keep the attributes, owner (super user only) and dates
+  -f  when dest cannot be opened, remove it and try again
+  -n  do not overwrite an existing file
+A new file gets the attributes of the source.  Copying a file onto
+itself is refused (the first data sector of both is compared).

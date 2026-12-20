@@ -1,0 +1,8 @@
+rm - remove files
+
+rm [-fr] file ...
+  -f  no message and no error for files that do not exist
+  -r  (-R) remove directories and their contents
+A directory without -r is not removed (error 214).  Removing a name
+of a file with more links leaves the file to the other names.
+Exit status 1 when something could not be removed.

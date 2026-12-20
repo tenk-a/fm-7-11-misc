@@ -1,0 +1,7 @@
+tr - translate or delete characters (standard input to output)
+
+tr [-s] set1 set2     each character of set1 becomes the one at its
+                      place in set2 (the last one when set2 is shorter)
+tr -d [-s] set1 [set2]   delete those of set1
+-s: a run of one character of the last set given becomes one.
+set: characters, ranges a-z, \n \t \r \\ \ooo (octal).

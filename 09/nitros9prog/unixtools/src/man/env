@@ -1,0 +1,4 @@
+env - write the environment
+
+env      the variables given to this command (exported by sh), a
+         NAME=value a line

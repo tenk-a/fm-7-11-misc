@@ -1,0 +1,6 @@
+uniq - the lines, without the repeated ones next to each other
+
+uniq [-cdu] [input]
+  -c  a count before each   -d  only the repeated ones   -u  only the
+  ones not repeated
+No input, or "-": the standard input.  Lines up to 255 characters.

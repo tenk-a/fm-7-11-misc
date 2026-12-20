@@ -1,0 +1,6 @@
+touch - set the modification time to now, make missing files
+
+touch [-c] file ...
+  -c  do not make missing files
+The date is written into the file descriptor (SetStt SS.FD, which RBF
+does for a path opened for writing).

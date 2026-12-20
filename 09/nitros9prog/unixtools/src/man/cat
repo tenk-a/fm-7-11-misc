@@ -1,0 +1,10 @@
+cat - concatenate files to the standard output
+
+cat [-bnsE] [file ...]
+  -n  number all lines
+  -b  number the non-blank lines (wins over -n)
+  -s  squeeze runs of blank lines into one
+  -E  show $ at the end of each line
+  -u  ignored
+No file, or "-": the standard input.
+Exit status 1 when a file could not be read.

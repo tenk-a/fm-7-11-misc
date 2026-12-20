@@ -1,0 +1,7 @@
+xargs - run a command with the words of the standard input
+
+xargs [-n N] [command [argument ...]]     (default command: echo)
+The words (separated by blanks and line ends) are put after the
+command, as many as fit in a line of 200 characters (or N with -n);
+each line runs as sh -c "line" (each word in '...').
+Exit status: 1 when a command failed.

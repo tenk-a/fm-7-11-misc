@@ -1,0 +1,6 @@
+tail - the last lines of files
+
+tail [-n lines] [file ...]     (default 10 lines)
+The input is kept in a 4 KB ring: the last lines are those that fit in
+it.  More than one file: each after "==> name <==".
+No file, or "-": the standard input.

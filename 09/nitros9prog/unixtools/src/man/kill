@@ -1,0 +1,8 @@
+kill - send a signal to processes
+
+kill [-SIGNAL | -s SIGNAL] pid ...
+kill -l
+SIGNAL: a name (HUP INT QUIT KILL TERM WAKE) or its number
+(1 2 3 9 15); the default is TERM.  To OS-9 signals:
+  HUP S$HUP   INT S$Intrpt   QUIT S$Abort   KILL S$Kill (cannot be
+  caught)   TERM S$Abort   WAKE S$Wake

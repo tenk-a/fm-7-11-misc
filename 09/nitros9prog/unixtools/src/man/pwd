@@ -1,0 +1,7 @@
+pwd - print the working directory
+
+pwd [-LP]   (-L, -P accepted, no meaning: there are no symbolic links)
+The path is found by going up through .. and looking for the name of
+each directory in its parent.  On the default drive /dd the path is
+written Unix style (/tmp/test); on another device with its name in
+upper case (/D1/src), as the unix tools read path names.

@@ -1,0 +1,5 @@
+dirname - a path without its last name
+
+dirname path
+"a/b" gives "a", "a" gives ".", "/a" gives "/" (the / at the end of
+the path and of the result are taken off).

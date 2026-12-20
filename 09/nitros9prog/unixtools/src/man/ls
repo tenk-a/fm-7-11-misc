@@ -1,0 +1,16 @@
+ls - list directory contents
+
+ls [-aAdFil1r] [file ...]
+  -a  all entries, also those starting with . (and . ..)
+  -A  as -a without . and ..
+  -d  list a directory itself, not its contents
+  -F  append / to directories, * to executables
+  -i  the file descriptor sector (the inode number)
+  -l  long format: mode links owner group size date name
+  -1  one name a line (the default when the output is not a terminal)
+  -r  reverse the order
+Names are sorted by their bytes.  On a terminal the names go in columns
+(down, then across) fitting its width.
+Mode letters: d, then rwx of the owner (r w e) and rwx of the group and
+others (pr pw pe).  Owner and group: the two bytes of FD.OWN.
+Exit status 1 when a file could not be listed.

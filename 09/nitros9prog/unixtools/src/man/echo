@@ -1,0 +1,9 @@
+echo - write the arguments
+
+echo [-neE] [string ...]
+  -n  no line end at the end
+  -e  interpret \ escapes: \\ \a \b \c (stop here) \e \f \n \r \t \v
+      \0nnn (octal, up to 3 digits)
+  -E  do not interpret escapes (default)
+Like GNU echo, an argument is an option only when it is "-" followed by
+these letters alone; options end at the first other argument.

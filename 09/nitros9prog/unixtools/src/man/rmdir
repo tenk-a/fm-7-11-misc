@@ -1,0 +1,4 @@
+rmdir - remove empty directories
+
+rmdir dir ...
+Exit status 1 when a directory could not be removed.

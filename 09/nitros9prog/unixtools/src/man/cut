@@ -1,0 +1,7 @@
+cut - parts of lines
+
+cut -c list [file ...]           the characters at the positions
+cut -f list [-d c] [-s] [file ...]   the fields (separated by c, a tab
+                                 by default); -s: not the lines without c
+list: N  N-M  N-  -M, with commas (1 to 255).
+No file, or "-": the standard input.  Lines up to 255 characters.

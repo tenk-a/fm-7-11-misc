@@ -1,6 +1,7 @@
 thirdparty/*
 !thirdparty/*.md
 tools/kkdic/thirdparty/canna
+/09/NitrOS9/
 dist
 !dist/*.md
 uploadpack

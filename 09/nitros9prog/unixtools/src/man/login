@@ -1,0 +1,14 @@
+login - start the session of a user
+
+login [name]
+Asks "login: " for the name when it is not given, and "Password: "
+(not echoed) when the user's password in /etc/passwd is not empty.
+Then it becomes that user (F$SUser: the super user only), goes to the
+home directory and runs the user's shell (default /bin/sh) as "sh -l"
+in its own place (F$Chain), with HOME, USER, LOGNAME, SHELL and PWD
+set in the environment it had.
+Level 1 has no F$SUser: the user number does not change there.
+/etc/passwd: name:password:uid:gid:comment:home:shell.  The password is
+plain text: empty, none asked; "*", no login.
+An unknown user or a wrong password: "login: name: error 214".
+Exit status (the shell not started): 1.

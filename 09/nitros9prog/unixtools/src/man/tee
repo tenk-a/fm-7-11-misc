@@ -1,0 +1,4 @@
+tee - copy the standard input to the standard output and files
+
+tee [-a] [file ...]
+  -a  add to the end of the files (else they are emptied)

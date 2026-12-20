@@ -1,0 +1,7 @@
+which - where a command is
+
+which name ...
+Each directory of PATH (default /bin:/usr/bin) is looked in; the first
+file name found is written (dir/name).  A name with / is written when
+it is there.  Exit status 1 when one was not found (no message).
+sh built in commands are not known to which.

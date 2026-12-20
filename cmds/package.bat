@@ -1,19 +1,36 @@
 @echo off
-rem package.bat: pack the d77 images of dist\fm11bs, and the tools of cmds\ and dskimg for DOS with their notes, into package\*.7z
+rem package.bat [msdos4] [edrdos] [tools]: pack the images of dist\fm11bs, and the tools of cmds\ and dskimg for DOS with their notes (no argument: all)
+rem   FM711MISC_PACKAGE = the folder for the *.7z (else package\ of ..\fm-7-11-misc, else package\)
 setlocal
 set TAR=%SystemRoot%\System32\tar.exe
 pushd "%~dp0.."
 set R=%CD%
 if not exist "%TAR%" (echo package.bat: no %TAR%& goto fail)
-if not exist package mkdir package
-call :pack fm11bs-msdos4 md 86\MS-DOS\v4.0-FM11 MANUAL.md
-if errorlevel 1 goto fail
-call :pack fm11bs-edrdos ed
-if errorlevel 1 goto fail
-call :tools
-if errorlevel 1 goto fail
+set OUT=%FM711MISC_PACKAGE%
+if not defined OUT if exist ..\fm-7-11-misc\cmds set OUT=%R%\..\fm-7-11-misc\package
+if not defined OUT set OUT=%R%\package
+if not exist "%OUT%" mkdir "%OUT%"
+set STEPS=%*
+if "%STEPS%"=="" set STEPS=msdos4 edrdos tools
+for %%S in (%STEPS%) do (
+    if not "%%S"=="msdos4" if not "%%S"=="edrdos" if not "%%S"=="tools" (echo package.bat: no step %%S& goto fail)
+    call :do_%%S
+    if errorlevel 1 (echo package.bat: %%S failed& goto fail)
+)
 popd
 exit /b 0
+
+:do_msdos4
+call :pack fm11bs-msdos4 md 86\MS-DOS\v4.0-FM11 MANUAL.md
+exit /b
+
+:do_edrdos
+call :pack fm11bs-edrdos ed
+exit /b
+
+:do_tools
+call :tools
+exit /b
 
 :fail
 popd
@@ -25,10 +42,10 @@ set C=dist\%P%
 if not exist cmds\*.exe (echo package.bat: no cmds\*.exe, run build.bat first& exit /b 1)
 if exist %C% rmdir /s /q %C%
 mkdir %C%
-copy /y tools\README_dist.md %C%\README.md >nul
-if errorlevel 1 (echo package.bat: no tools\README_dist.md& exit /b 1)
+copy /y doc\package\%P%.md %C%\README.md >nul
+if errorlevel 1 (echo package.bat: no doc\package\%P%.md& exit /b 1)
 copy /y tools\LICENSE %C%\LICENSE >nul
-for %%T in (dskimg msdosImg2file os9img2file mkdwdisk drivewire-svr imgtod77 kkdic) do (
+for %%T in (dskimg msdosImg2file basicImg2file os9img2file mkdwdisk drivewire-svr d77img kkdic) do (
     call :tool %%T
     if errorlevel 1 exit /b 1
 )
@@ -36,10 +53,10 @@ for %%V in (FM11 PC98 PCAT) do (
     call :dos %%V
     if errorlevel 1 exit /b 1
 )
-if exist package\%P%.7z del package\%P%.7z
-"%TAR%" -a -c -f package\%P%.7z -C "%R%\dist" %P%
+if exist "%OUT%\%P%.7z" del "%OUT%\%P%.7z"
+"%TAR%" -a -c -f "%OUT%\%P%.7z" -C "%R%\dist" %P%
 if errorlevel 1 exit /b 1
-echo package\%P%.7z
+echo %OUT%\%P%.7z
 exit /b 0
 
 :tool
@@ -49,8 +66,8 @@ for %%E in (tools\%1\bin\*.exe tools\%1\bin\HOST\*.exe) do if exist cmds\%%~nxE 
     set HIT=1
 )
 if not defined HIT (echo package.bat: no exe of tools\%1, run build.bat first& exit /b 1)
-copy /y tools\%1\README_dist.md %C%\%1.md >nul
-if errorlevel 1 (echo package.bat: no tools\%1\README_dist.md& exit /b 1)
+copy /y tools\%1\README.md %C%\%1.md >nul
+if errorlevel 1 (echo package.bat: no tools\%1\README.md& exit /b 1)
 exit /b 0
 
 :dos
@@ -60,7 +77,7 @@ copy /y tools\dskimg\bin\%1\*.exe %C%\%1\ >nul
 exit /b 0
 
 :pack
-set Z=package\%1.7z
+set Z=%OUT%\%1.7z
 set L=
 for %%N in (11xtdv 11wddv 11base 11dwbt 10base 10bas2 10dwbt) do (
     if not exist dist\fm11bs\%2%%N.d77 (echo package.bat: no dist\fm11bs\%2%%N.d77, run dist.bat first& exit /b 1)
@@ -78,8 +95,8 @@ shift /3
 shift /3
 goto docs
 :arc
-if exist %Z% del %Z%
-"%TAR%" -a -c -f %Z% -C "%R%\dist\fm11bs"%L%%D%
+if exist "%Z%" del "%Z%"
+"%TAR%" -a -c -f "%Z%" -C "%R%\dist\fm11bs"%L%%D%
 if errorlevel 1 exit /b 1
 echo %Z%
 exit /b 0

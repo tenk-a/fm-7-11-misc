@@ -1,0 +1,15 @@
+@NAME@: nitrosix9 for @MACHINE@
+
+A NitrOS-9 Level 2 that looks like Unix.
+
+Boot: put this disk in drive 0 and start from it.  At "login: "
+type root or user (no password).  Where the machine has no clock
+it asks for the date and time.
+
+@HD@man              the manual pages (man NAME for a command)
+@KK@tkkfep           kana-kanji input (PF10: on / off)
+exit             ends the session (login: again)
+
+DriveWire: /X0 and /X1, through
+@DW@.
+README is this text in Japanese (Shift-JIS).

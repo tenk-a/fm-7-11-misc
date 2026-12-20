@@ -1,0 +1,5 @@
+head - the first lines of files
+
+head [-n lines] [file ...]     (default 10 lines; -N alone is not known)
+More than one file: each after "==> name <==".
+No file, or "-": the standard input.

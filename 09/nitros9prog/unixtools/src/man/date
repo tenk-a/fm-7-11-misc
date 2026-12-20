@@ -1,0 +1,7 @@
+date - write or set the date and time
+
+date [+format]
+date -s 'YYYY-MM-DD hh:mm[:ss]'   or   date -s hh:mm[:ss]
+Default format: %a %b %e %H:%M:%S %Y   (Mon Oct 26 03:32:10 2026)
+Format: %Y %y %m %d %e %H %M %S %b %a %j %T (%H:%M:%S) %D (%m/%d/%y)
+        %F (%Y-%m-%d) %n %t %%

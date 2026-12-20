@@ -1,0 +1,13 @@
+# man - the manual page of a command (a sh script)
+#   man name       /usr/share/man/name ("man errors": the error numbers)
+#   man            the pages there
+if [ -z "$1" ]; then
+    ls /usr/share/man
+    exit 0
+fi
+if [ -f /usr/share/man/$1 ]; then
+    cat /usr/share/man/$1
+else
+    echo "man: no page for $1" >&2
+    exit 1
+fi

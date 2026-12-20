@@ -1,0 +1,6 @@
+chown - change the owner of files
+
+chown owner[:group] file ...     chown :group file ...
+owner: a name of /etc/passwd or a number; group: a number.
+FD.OWN is group (high byte) and user (low byte), as ls -l writes
+them.  RBF changes it for the super user only (SetStt SS.FD).

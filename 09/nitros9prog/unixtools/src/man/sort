@@ -1,0 +1,7 @@
+sort - sort lines
+
+sort [-rnuf] [file ...]
+  -r  reverse   -n  by the number at the start (signed 16-bit)
+  -u  one of the equal lines   -f  any case
+All the lines are kept in memory: 12 KB, 1000 lines.
+No file, or "-": the standard input.

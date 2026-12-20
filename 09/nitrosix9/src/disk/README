@@ -1,0 +1,14 @@
+@NAME@: @MACHINE@ 用の nitrosix9
+
+Unix 風にした NitrOS-9 Level 2。
+
+起動: ドライブ 0 に入れて起動し、"login: " に root か user と
+打つ (パスワードは無い)。時計の無い機種では日付と時刻を聞く。
+
+@HD@man              マニュアルの一覧 (man 名前 で各コマンド)
+@KK@tkkfep           かな漢字の入力 (PF10 で入 / 切)
+exit             終わる (また login: になる)
+
+DriveWire: /X0 と /X1。
+つなぐのは @DW@。
+README.en はこの文書の英語版。

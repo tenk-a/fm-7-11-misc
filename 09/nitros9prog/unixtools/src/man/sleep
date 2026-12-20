@@ -1,0 +1,5 @@
+sleep - wait seconds
+
+sleep seconds ...   (the sum; whole seconds)
+The seconds are counted on the clock (F$Time), with short F$Sleep in
+between: no tick rate is needed.

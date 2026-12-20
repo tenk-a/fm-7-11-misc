@@ -1,0 +1,6 @@
+find - walk directory trees
+
+find [path ...] [-name pattern] [-type f|d] [-print]
+Each path (default .) and all below it; those that pass the tests are
+written.  -name: the last name matches the pattern (* ? [...], any
+case); -type: f a file, d a directory.

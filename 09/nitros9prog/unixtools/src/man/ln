@@ -1,0 +1,9 @@
+ln - make hard links
+
+ln [-f] target [link]
+ln [-f] target directory
+  -f  remove an existing link first
+Without link: the name of target in the working directory.
+Only files (not directories), on the same device.
+The new directory entry is written into the directory, the link count
+of the file descriptor is incremented through the raw device (/DD@).

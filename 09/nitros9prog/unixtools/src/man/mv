@@ -1,0 +1,10 @@
+mv - move (rename) files
+
+mv [-fn] source dest
+mv [-fn] source ... directory
+  -f  do not ask (there is no asking: accepted)
+  -n  do not overwrite an existing file
+On the same device the directory entry moves (no copy), for files and
+directories; a moved directory gets its .. set to the new parent.
+An existing file dest is removed first; a directory is not replaced.
+Another device: error 187 (use cp and rm).

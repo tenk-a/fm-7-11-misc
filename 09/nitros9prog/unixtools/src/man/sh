@@ -1,0 +1,28 @@
+sh - a Unix-like shell (for OS-9)
+
+sh                  read commands from the standard input
+sh file [arg ...]   run a script ($0 = file, $1 ... = the args)
+sh -c string [arg ...]
+sh -l              a login shell: /etc/profile first, then the input
+
+A line: pipelines separated by ; & && ||, a pipeline: commands
+separated by |, a command: words and redirections
+  < file   > file   >> file   2> file   2>> file   2>&1   >&2
+Words: '...' (as is), "..." ($ and \ \" \$ inside), \c, # starts a
+comment.  * ? [...] outside quotes: the file names that match.
+$(command) `command`: its output (line ends: blanks).
+~ at the start of a word: $HOME.  $! the last command in the background.
+[ expr ] is test expr.  $NAME ${NAME} $? $$ $# $0-$9 $* $@ are replaced;
+outside quotes the value is split into words at blanks (not in NAME=...).
+if/then/elif/else/fi, while/until/do/done, for/in/do/done,
+case/in/pat)/;;/esac, break, continue, NAME() { ... } and return.
+A block starts a line.
+NAME=value alone sets a variable; export, unset, set, cd, chx, exit,
+"." are built in.  A command name without / is looked for in each
+directory of PATH (default /bin:/usr/bin); a file that is not a module
+is run by sh as a script.
+Only PATH is given to the commands (after the command line in the
+parameter area, where Shell+ has it too); the other variables stay in sh,
+except that the sh of $(...) gets every exported one.
+Exit status: that of the last command; 127: not found.
+Paths are read as by the unix tools: /bin is /dd/bin.

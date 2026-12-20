@@ -1,0 +1,10 @@
+sed - a stream editor
+
+sed [-nE] script [file ...]       sed [-nE] -e script [file ...]
+script: commands separated by ;    [address[,address]]command
+  address: N (a line number)  $ (the last line)  /re/
+  s/re/replacement/[g][p]   (& the match, \& \/ \n \\; any delimiter)
+  d   delete the line   p   write it   q   write it and stop
+-n: the lines are written only by p.  -E: + and ? in re.
+re as grep.
+No file, or "-": the standard input; the files run on as one.

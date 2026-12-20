@@ -1,0 +1,5 @@
+mkdir - make directories
+
+mkdir [-p] dir ...
+  -p  make the missing parents too; no error when it exists
+Exit status 1 when a directory could not be made.

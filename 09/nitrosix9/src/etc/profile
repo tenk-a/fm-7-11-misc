@@ -1,0 +1,3 @@
+# nitrosix9 /etc/profile: read by a login shell (sh -l)
+if [ -z "$HOME" ]; then export HOME=/home; fi
+export PATH=/bin:/usr/bin

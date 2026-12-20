@@ -1,0 +1,6 @@
+printf - write with a format
+
+printf format [argument ...]
+%s %c %d %i %u %x %X %o %%, with - (left), 0 (zeros) and a width;
+\n \t \r \\ \" \ooo.  Numbers are 16-bit (%d %i signed).
+The format is used again while arguments are left.

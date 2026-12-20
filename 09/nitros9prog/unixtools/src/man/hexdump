@@ -1,0 +1,6 @@
+hexdump - bytes in hex and as characters
+
+hexdump [-C] [file ...]     (-C is the only format, and the default)
+  00000000  68 65 6c 6c 6f 0a 20 77  6f 72 6c 64 0a           |hello. world.|
+  0000000d
+No file, or "-": the standard input; the files run on as one.

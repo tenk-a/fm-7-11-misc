@@ -1,0 +1,7 @@
+more - a page at a time
+
+more [file ...]      (no file, or "-": the standard input)
+After a page: --More--; space: the next page, return: one line more,
+q: stop.  The keys are read from the terminal of the standard error
+(no echo while waiting).  A long line counts as the lines it takes.
+When the output is not a terminal: as cat.

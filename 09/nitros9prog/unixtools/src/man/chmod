@@ -1,0 +1,7 @@
+chmod - change the permissions
+
+chmod mode file ...
+  mode: octal (755), or [ugoa]*[+-=][rwx]*[,...]
+OS-9 has the owner's r w e and the public pr pw pe: u is the owner,
+g and o are the public (octal: the digit of the others).
+The directory and sharable bits are kept.

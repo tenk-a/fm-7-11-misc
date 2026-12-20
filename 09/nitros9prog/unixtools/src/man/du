@@ -1,0 +1,6 @@
+du - disk usage
+
+du [-as] [path ...]      (default .)
+  -s  only the total of each path   -a  the files too
+In 1 KB blocks, rounded up: the sectors of the file descriptor and of
+the data (whole sectors).  Counted in 16 bits of sectors (16 MB).

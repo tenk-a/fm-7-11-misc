@@ -1,0 +1,8 @@
+od - dump files
+
+od [-bcdox] [-A d|o|x|n] [file ...]
+  -o  2-byte words in octal (default)   -x  in hex   -d  in decimal
+  -b  bytes in octal                    -c  characters (\n \t ... or octal)
+  -A  the radix of the addresses (default octal; n: none)
+16 bytes a line; words in the byte order of the 6809 (high byte first).
+No file, or "-": the standard input; the files run on as one.
