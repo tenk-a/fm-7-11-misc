@@ -25,12 +25,12 @@ fi
 export PATH=$WATCOM/binl64:$PATH INCLUDE=$WATCOM/h
 CC="wcl -q -bt=dos -ms -za99 -wx -ox -k4096 -D$T"
 SYSC=
-[ $T = FM11 ] && SYSC=sys.c
+[ $T = FM11 ] && SYSC="sys.c fmsys.c"
 $CC -fe=$O/dskimg_r.exe dskimg_r.c dskcore.c track.c deflate.c zipfile.c $HW -fo=$B/
 $CC -fe=$O/dskimg_w.exe dskimg_w.c dskcore.c track.c inflate.c zipfile.c $HW -fo=$B/
 $CC -fe=$O/dskcpy.exe dskcpy.c dskcore.c track.c $HW -fo=$B/
 $CC -fe=$O/dskfmt.exe dskfmt.c dskcore.c track.c mkfs.c $SYSC $HW -fo=$B/
 if [ $T = FM11 ]; then
-    $CC -fe=$O/format.exe format.c dskcore.c track.c mkfs.c $HW -fo=$B/
-    $CC -fe=$O/sys.exe sysmain.c sys.c dskcore.c track.c $HW -fo=$B/
+    $CC -fe=$O/format.exe format.c fmsys.c dskcore.c track.c mkfs.c $HW -fo=$B/
+    $CC -fe=$O/sys.exe sysmain.c sys.c fmsys.c dskcore.c track.c $HW -fo=$B/
 fi

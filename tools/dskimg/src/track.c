@@ -30,16 +30,21 @@ int geo_same(Geo const* g, uint8_t *buf)
     return trk_same(c, h, 1, g->spt, g->ss, buf) && trk_same(g->cyl - 1, h, 1, g->spt, g->ss, buf);
 }
 
+int geo_probe_boot(Geo const* g, uint8_t *buf)
+{
+    if (trk_same(0, 0, 1, BOOT_SPT, 128, buf)) return 128;
+    return trk_same(0, 0, 1, g->spt, g->ss, buf) ? 0 : -1;
+}
+
 int geo_probe(Geo *g, uint8_t *buf)
 {
+    int b;
     g->heads = 2;
     g->b0 = 0;
     if (!geo_same(g, buf)) return -1;
-    if (trk_same(0, 0, 1, BOOT_SPT, 128, buf)) {
-        g->b0 = 128;
-    } else if (!trk_same(0, 0, 1, g->spt, g->ss, buf)) {
-        return -1;
-    }
+    b = geo_probe_boot(g, buf);
+    if (b < 0) return -1;
+    g->b0 = b;
     dsk_probed_boot = 1;
     return 0;
 }

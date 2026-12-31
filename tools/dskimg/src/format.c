@@ -24,9 +24,8 @@ typedef struct SysFile {
 } SysFile;
 
 static SysFile s_sys[3] = { { "IO.SYS" }, { "MSDOS.SYS" }, { "COMMAND.COM" } };
-static uint8_t s_btrk[3328];
-static uint8_t s_trk1[8192];
-static uint8_t s_last[8192];
+static uint8_t s_boot[1024];
+static uint8_t s_shim[FMSYS_SHIM];
 static Geo     s_geo;
 static int     s_letter, s_kind, s_do_sys, s_have_v, s_sysdrv, s_backup;
 static char    s_label[16];
@@ -161,14 +160,8 @@ static int parse_args(int argc, char **argv)
 
 static void set_geo(void)
 {
-    memset(&s_geo, 0, sizeof(s_geo));
-    s_geo.heads = 2;
-    if (s_kind == KIND_2HD) {
-        s_geo.cyl = 77;
-        s_geo.spt = 8;
-        s_geo.ss = 1024;
-        if (s_do_sys) geo_set_boot(&s_geo, 128);
-    } else {
+    fmsys_geo(&s_geo);
+    if (s_kind != KIND_2HD) {
         s_geo.cyl = 40;
         s_geo.spt = 16;
         s_geo.ss = 256;
@@ -240,27 +233,11 @@ static int load_sys(void)
 
 static int read_boot_areas(void)
 {
-    int r;
     char drv[3];
     drv[0] = (char)(s_sysdrv + 'A');
     drv[1] = ':';
     drv[2] = 0;
-    set_geo();
-    if (hw_open(drv, &s_geo)) return -1;
-    for (r = 1; r <= 26; ++r)
-        if (hw_read(0, 0, r, 128, s_btrk + (r - 1) * 128)) goto bad;
-    for (r = 1; r <= 8; ++r)
-        if (hw_read(0, 1, r, 1024, s_trk1 + (r - 1) * 1024)) goto bad;
-    for (r = 1; r <= 8; ++r)
-        if (hw_read(76, 1, r, 1024, s_last + (r - 1) * 1024)) goto bad;
-    hw_close();
-    if ((s_btrk[0] != 0xEB && s_btrk[0] != 0xE9) || (s_btrk[0x0B] | (s_btrk[0x0C] << 8)) != 512
-        || (s_btrk[0x18] | (s_btrk[0x19] << 8)) != 16 || s_btrk[0x15] != 0xF9)
-        return -1;
-    return 0;
-bad:
-    hw_close();
-    return -1;
+    return fmsys_read(drv, s_boot, s_shim);
 }
 
 static int collect_sys(void)
@@ -282,7 +259,7 @@ static int collect_sys(void)
     }
     rc = read_boot_areas();
     if (rc) {
-        fputs("System disk is not a 1024 byte FM-11 system disk\n", stdout);
+        fputs("System disk is not an FM-11 system disk\n", stdout);
         return 4;
     }
     return 0;
@@ -299,19 +276,6 @@ static void new_serial(void)
     lo = (unsigned)(((t.hour << 8) | t.minute) + d.year);
     dsk_fs_serial = ((uint32_t)hi << 16) | lo;
     if (!dsk_fs_serial) dsk_fs_serial = 1;
-}
-
-static int write_boot_areas(void)
-{
-    int r;
-    for (r = 5; r <= 26; ++r)
-        if (hw_write(0, 0, r, 128, s_btrk + (r - 1) * 128)) return -1;
-    for (r = 1; r <= 8; ++r)
-        if (hw_write(0, 1, r, 1024, s_trk1 + (r - 1) * 1024)) return -1;
-    if ((unsigned)(s_btrk[0x13] | (s_btrk[0x14] << 8)) < 2433U)
-        for (r = 1; r <= 8; ++r)
-            if (hw_write(76, 1, r, 1024, s_last + (r - 1) * 1024)) return -1;
-    return 0;
 }
 
 static int copy_sys(void)
@@ -462,15 +426,14 @@ static int format_pass(void)
         printf("\r%d percent of disk formatted", (t + 1) * 100 / tracks);
         fflush(stdout);
     }
-    if (s_do_sys) rc = fs_fm11(&s_geo, s_btrk);
-    else if (s_kind == KIND_2HD) rc = fs_plain(&s_geo);
-    else rc = fs_fm11(&s_geo, 0);
+    if (s_kind == KIND_2HD) rc = fs_plain(&s_geo);
+    else rc = fs_fm11(&s_geo);
     if (rc) {
         printf("\nError writing FAT\n");
         hw_close();
         return -1;
     }
-    if (s_do_sys && write_boot_areas()) {
+    if (s_do_sys && fmsys_format(s_boot, s_shim)) {
         printf("\nUnable to write BOOT\n");
         hw_close();
         return -1;

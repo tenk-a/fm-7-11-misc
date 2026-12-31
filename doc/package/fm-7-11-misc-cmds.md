@@ -24,22 +24,19 @@ DriveWire のホストなど。
 | `dskfmt`       | ディスクをフォーマットする     |
 | `format` `sys` | FM-11 版 MS-DOS の FORMAT、SYS |
 
-使い方は `dskimg.md`。
+使い方は [dskimg.md](dskimg.md)。
 
 ### Windows で動くもの
 
-| コマンド                                | 働き                                                                 | 説明               |
-|-----------------------------------------|----------------------------------------------------------------------|--------------------|
-| `msdosImg2file`                         | MS-DOS、Human68k のイメージからファイルを取り出す                    | `msdosImg2file.md` |
-| `basicImg2file`                         | F-BASIC、N88-BASIC のイメージからファイルを取り出す                  | `basicImg2file.md` |
-| `os9img2file`                           | OS-9 / NitrOS-9 のイメージからファイルを取り出す                     | `os9img2file.md`   |
-| `mkdwdisk`                              | FAT12 のイメージを作ってファイルを入れる                             | `mkdwdisk.md`      |
-| `d77img`                                | 生イメージと D77 (D88) を相互に変換する                              | `d77img.md`        |
-| `drivewire-svr`                         | DriveWire のホスト。RS-232C でつないだ FM-7 / FM-11 にディスクを貸す | `drivewire-svr.md` |
-| `mkkkdic` `kkref` `tkkref` `kkgen`      | かな漢字変換 KKFEP と tkkfep の辞書を作る、試す                      | `kkdic.md`         |
-| `dskimg_r` `dskimg_w` `dskcpy` `dskfmt` | 上の DOS 用と同じ操作を、Windows の FDD やイメージファイルに行う     | `dskimg.md`        |
+| コマンド                                | 働き                                                                     | 説明                                 |
+|-----------------------------------------|--------------------------------------------------------------------------|--------------------------------------|
+| `dskcnv`                                | いろいろなシステムのイメージからの取り出し、作成、変換                   | [dskcnv.md](dskcnv.md)               |
+| `drivewire-svr`                         | DriveWire のホスト。RS-232C でつないだ FM-7 / FM-11 などにディスクを貸す | [drivewire-svr.md](drivewire-svr.md) |
+| `mkkkdic` `kkref` `tkkref` `kkgen`      | かな漢字変換 KKFEP と tkkfep の辞書を作る、試す                          | [kkdic.md](kkdic.md)                 |
+| `dskimg_r` `dskimg_w` `dskcpy` `dskfmt` | 上の DOS 用と同じ操作を、Windows の FDD やイメージファイルに行う         | [dskimg.md](dskimg.md)               |
 
-Windows 用の `dskimg_r` などで扱えるディスクは限られる (`dskimg.md`)。
+Windows 用の `dskimg_r` などで扱えるディスクは限られる
+([dskimg.md](dskimg.md))。
 
 ## イメージを実機のディスクに書く
 
@@ -55,10 +52,10 @@ FM-11 用のディスクを書ける機種:
 
 | ディスク           | FM-11 | PC-98 | PC/AT |
 |--------------------|:-----:|:-----:|:-----:|
-| 2HD の起動ディスク |  ○   |  ○   |  ×   |
+| 2HD の起動ディスク |  ○   |  ○   |  △   |
 | 2D                 |  ○   |  ×   |  ×   |
 
-2HD の起動ディスクは先頭トラックが単密度で、PC/AT の BIOS では書けない。
+PC/AT は、BIOS が 1024 バイトのセクタを扱えるときだけ書ける。
 
 ## 実機のディスクからファイルを取り出す
 
@@ -74,12 +71,11 @@ FM-11 用のディスクを書ける機種:
 2. できたファイルを Windows に写して、取り出す。zip のまま読める。
 
    ```
-   msdosImg2file tree DISK1.zip
-   msdosImg2file get -dOUT DISK1.zip
+   dskcnv l DISK1.zip
+   dskcnv x -d OUT DISK1.zip
    ```
 
-   OS-9 / NitrOS-9 のディスクなら `os9img2file`、F-BASIC と N88-BASIC の
-   ディスクなら `basicImg2file` を同じように使う。
+   システム (MS-DOS、OS-9 / NitrOS-9、F-BASIC など) は中身から判定する。
 
 読めなかったセクタにかかったファイルは、壊れているとして表示する。
 
@@ -89,7 +85,7 @@ Windows のイメージを、RS-232C でつないだ FM-11 の MS-DOS / EDR-DOS 
 ドライブとして使う。
 
 ```
-mkdwdisk dw.img work\DOS work\CMDS
+dskcnv new -X dos -g fat12 dw.img work\DOS work\CMDS
 drivewire-svr -s COM3 -b 19200 -0 dw.img
 ```
 
@@ -101,4 +97,4 @@ drivewire-svr -s COM3 -b 19200 -0 dw.img
 ## ライセンス
 
 zlib License (`LICENSE`)。  
-`drivewire-svr` と `os9img2file` は、それぞれの説明も参照。
+`drivewire-svr` は、[drivewire-svr.md](drivewire-svr.md) も参照。

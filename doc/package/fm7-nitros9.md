@@ -7,17 +7,17 @@ FM-7 / FM-77 / FM77AV 用の NitrOS-9 と nitrosix9 (仮) のディスクイメ�
 
 ## ディスク
 
-| ファイル       | 機種                  | 媒体 | 内容                                                                                |
-|----------------|-----------------------|------|-------------------------------------------------------------------------------------|
-| `ni20l2mx.d77` | FM77AV20 以降         | 2DD  | Level 2。ツール入り、漢字の表示と入力                                               |
-| `ni40l2mx.d77` | FM77AV40 / AV40EX     | 2DD  | `ni20l2mx` の 640x400 版                                                            |
-| `ni4el2mx.d77` | FM77AV40EX / AV40SX   | 2DD  | `ni40l2mx` の画面を拡張サブモニタで出す版                                           |
-| `ni20l2bt.d77` | FM77AV20 以降         | 2DD  | Level 2                                                                             |
-| `ni7al2bt.d77` | FM77AV                | 2D   | Level 2                                                                             |
-| `ni77l1bt.d77` | FM-7 / FM-77 / FM77AV | 2D   | Level 1                                                                             |
-| `ni77l1bk.d77` | FM-7 / FM-77 / FM77AV | 2D   | `ni77l1bt` の漢字版                                                                 |
-| `nx20mix.d77`  | FM77AV20 以降         | 2DD  | nitrosix9 (仮)。コマンドやフォルダ構成を UNIX 風にしてみたお試し。`nitrosix9.md` へ |
-| `ni20l2mx.dsk` |                       |      | DriveWire のホスト側のイメージ (`mx` のディスク用)                                  |
+| ファイル          | 機種                  | 媒体 | 内容                                                                                                                                     |
+|-------------------|-----------------------|------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `ni20l2mx.d77`    | FM77AV20 以降         | 2DD  | Level 2。ツール入り、漢字の表示と入力                                                                                                    |
+| `ni40l2mx.d77`    | FM77AV40 / AV40EX     | 2DD  | `ni20l2mx` の 640x400 版                                                                                                                 |
+| `ni4el2mx.d77`    | FM77AV40EX / AV40SX   | 2DD  | `ni40l2mx` の画面を拡張サブモニタで出す版                                                                                                |
+| `ni20l2bt.d77`    | FM77AV20 以降         | 2DD  | Level 2                                                                                                                                  |
+| `ni7al2bt.d77`    | FM77AV                | 2D   | Level 2                                                                                                                                  |
+| `ni77l1bt.d77`    | FM-7 / FM-77 / FM77AV | 2D   | Level 1                                                                                                                                  |
+| `ni77l1bk.d77`    | FM-7 / FM-77 / FM77AV | 2D   | `ni77l1bt` の漢字版                                                                                                                      |
+| `nx20mix.d77`     | FM77AV20 以降         | 2DD  | nitrosix9 (仮)。コマンドやフォルダ構成を UNIX 風にしてみたお試し。[nitrosix9.md](nitrosix9.md)、使い方は [doc/usage.md](doc/usage.md) へ |
+| `ni20l2mx_dw.img` |                       |      | DriveWire のホスト側のイメージ (`mx` のディスク用)                                                                                       |
 
 まずは `ni20l2mx.d77`。FM77AV なら `ni7al2bt.d77`、FM-7 なら `ni77l1bt.d77`。
 
@@ -37,10 +37,11 @@ FM-8 では動かない。
 
 ## 足したプログラム
 
-`mx` のディスクと `ni20l2mx.dsk` に入っている。
-`tkkfep` `kkfep` は 9dOS Project 版の NitrOS-9 用。
+`mx` のディスクと `ni20l2mx_dw.img` に入っている。
+`tkkfep` `kkfep` は、この NitrOS-9 用。
 
-- `/dd/bin`: UNIX 風シェル `sh` と UNIX のコマンド (`unixtools.md`)。
+- `/dd/bin`: UNIX 風シェル `sh` と UNIX のコマンド
+  ([unixtools.md](unixtools.md))。
   `/dd/bin/sh` で始め、`exit` で戻る。
 - `tkkfep`: かな漢字変換。漢字を表示できる機種だけ
 - `kkfep`: 大きい版のかな漢字変換。Level 2 の `mx` のディスクにある
@@ -72,11 +73,11 @@ RS-232C でつないだパソコンのディスクイメージを、ドライブ
 パソコンでは `fm-7-11-misc-cmds.7z` の `drivewire-svr` などを動かす。
 
 ```
-drivewire-svr -s COM3 -b 19200 -0 ni20l2mx.dsk
+drivewire-svr -s COM3 -b 19200 -0 ni20l2mx_dw.img
 ```
 
 `mx` のディスクで起動すると、`/X0` `/X1` として使える。
-`ni20l2mx.dsk` (120MB) にはコマンド全部と大きい辞書が入っている。
+`ni20l2mx_dw.img` (120MB) にはコマンド全部と大きい辞書が入っている。
 
 FM77AV は 9600bps で始まるので、`dwset 19200` で 19200bps にする (FM77AV40 で
 動作)。19200bps でうまく動かないときは、`dwset` をせず、サーバーを
@@ -85,6 +86,6 @@ FM77AV は 9600bps で始まるので、`dwset 19200` で 19200bps にする (FM
 ## ライセンス
 
 - NitrOS-9: [The NitrOS-9 Project](https://github.com/nitros9project/nitros9)
-  のもの。移植のソースは [tenk-a/nitros9](https://github.com/tenk-a/nitros9)。
+  のもの。
 - unixtools、`tkkfep`、`kkfep`: zlib License (`LICENSE`)。
   辞書は元の pubdic+ の許諾に従う。

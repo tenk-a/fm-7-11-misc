@@ -6,6 +6,7 @@
 
 SIOD    equ     0FD06h
 SIOC    equ     0FD07h
+NSEC    equ     36                      ; the first bytes of the volume: up to the end of the BPB
 
         dd      -1                      ; the next driver
         dw      0                       ; a block device, no 32-bit sectors, not removable
@@ -51,9 +52,15 @@ interrupt:
         mov     ax, 8103h               ; error: unknown command
         jmp     short done
 cmd_media:
-        mov     byte [es:bx + 0Eh], 1   ; the media is not changed (a fixed disk)
+        call    dw_chk
+        jc      done
+        les     bx, [rh]
+        mov     [es:bx + 0Eh], al
         jmp     short ok
 cmd_bpb:
+        call    dw_chk
+        jc      done
+        les     bx, [rh]
         mov     word [es:bx + 12h], bpb
         mov     [es:bx + 14h], cs
 ok:     mov     ax, 0100h
@@ -74,11 +81,17 @@ done:   mov     dx, 40h
         retf
 
 ; read (4) or write (8, 9): ES:BX = the request header: +0Eh the transfer address, +12h the sector count, +14h the first sector
-cmd_rw: push    es
-        mov     dx, 40h
-        mov     es, dx
-        mov     byte [es:0F4h], 1       ; no screen update at the tick (it would cost received bytes)
-        pop     es
+cmd_rw: call    dw_quiet
+        cmp     byte [dw_new], 0
+        je      .go
+        call    dw_look
+        jc      .no
+        je      .go
+        mov     ax, 8102h               ; another volume: not ready until DOS asks for the media
+.no:    les     bx, [rh]
+        mov     word [es:bx + 12h], 0
+        jmp     done
+.go:    les     bx, [rh]
         mov     cx, [es:bx + 12h]
         mov     ax, [es:bx + 14h]
         cmp     ax, 0FFFFh
@@ -117,6 +130,7 @@ cmd_rw: push    es
 .e:     les     bx, [rh]
         mov     ax, [dw_done]
         mov     [es:bx + 12h], ax       ; the sectors done
+        mov     byte [dw_new], 1
         mov     ax, 810Bh               ; read fault
         cmp     byte [op], 4
         je      done
@@ -124,6 +138,82 @@ cmd_rw: push    es
         jmp     done
 .bad:   mov     ax, 8108h               ; sector not found
         jmp     done
+
+; no screen update at the tick (it would cost received bytes)
+dw_quiet:
+        push    es
+        mov     dx, 40h
+        mov     es, dx
+        mov     byte [es:0F4h], 1
+        pop     es
+        ret
+
+; the first sector of the image -> ES:DI; no answer at all: give up at once.  CF = failed
+dw_first:
+        xor     ax, ax
+        mov     [dw_lsnl], ax
+        mov     [dw_lsnh], al
+        mov     [dw_heard], al
+        mov     byte [dw_ntry], 1
+        call    dw_rd256
+        mov     byte [dw_ntry], 5
+        jnc     .r
+        cmp     byte [dw_heard], 0      ; the host answered something: try again as usual
+        stc
+        je      .r
+        call    dw_rd256
+.r:     ret
+
+; [dw_new] = 1: read the BPB of the image again -> nsec.  CF = failed, AX = the error; ZF = the same as bpb
+dw_look:
+        call    dw_quiet
+        push    es
+        push    cs
+        pop     es
+        mov     di, nsec
+        mov     word [dw_lim], 256 - NSEC
+        call    dw_first
+        mov     word [dw_lim], 0
+        mov     ax, 8102h               ; not ready
+        jc      .r
+        mov     al, 7                   ; unknown media
+        cmp     word [nsec + 0Bh], 512
+        jne     .bad
+        cmp     word [nsec + 13h], 0
+        je      .bad
+        mov     si, nsec + 0Bh
+        mov     di, bpb
+        mov     cx, 25
+        repe cmpsb
+        clc
+        jne     .r
+        mov     byte [dw_new], 0
+        jmp     short .r
+.bad:   stc
+.r:     pop     es
+        ret
+
+; the media check: AL = 1 not changed (a fixed disk), 0FFh = the image has another BPB, which is in bpb now; CF = failed, AX = the error
+dw_chk: cmp     byte [dw_new], 0
+        je      .same
+        call    dw_look
+        jc      .r
+        je      .same
+        push    es
+        push    cs
+        pop     es
+        mov     si, nsec + 0Bh
+        mov     di, bpb
+        mov     cx, 25
+        rep movsb
+        pop     es
+        mov     [dw_new], cl
+        mov     al, 0FFh
+        clc
+        ret
+.same:  mov     al, 1
+        clc
+.r:     ret
 
 dw_next:
         add     word [dw_lsnl], 1
@@ -234,7 +324,7 @@ dw_req: call    dw_sio
         call    dw_tx
 .r:     ret
 
-; one DriveWire sector (256 bytes) at [dw_lsn] -> ES:DI (DI advances); CF = failed
+; one DriveWire sector (256 bytes) at [dw_lsn] -> ES:DI (DI advances), without the last [dw_lim] bytes; CF = failed
 dw_rd256:
         mov     al, [dw_ntry]
         mov     [dw_try], al
@@ -248,7 +338,10 @@ dw_rd256:
         jmp     short .g
 .b:     call    dw_rx
 .g:     jc      .fail
+        cmp     bp, [dw_lim]
+        jbe     .n
         stosb
+.n:
         add     bl, al
         adc     bh, 0
         dec     bp
@@ -344,6 +437,9 @@ dw_heard: db    0
 dw_init: db     0
 dw_rdop: db     0D2h
 dw_wrop: db     57h
+dw_lim: dw      0
+dw_new: db      0                       ; 1: look at the BPB before the next use (no host at the init, or a request failed)
+nsec:   times NSEC db 0
 
 ; ---- the init (not resident: the break address is here)
 cmd_init:
@@ -353,20 +449,9 @@ cmd_init:
         mov     ax, cs
         mov     es, ax
         mov     di, secbuf
-        xor     ax, ax
-        mov     [dw_lsnl], ax
-        mov     [dw_lsnh], al
-        mov     byte [dw_ntry], 1       ; no host: give up at once (the boot goes on)
-        mov     byte [dw_heard], 0
-        call    dw_rd256                ; the first sector of the image: 2 DriveWire sectors
-        mov     byte [dw_ntry], 5
-        jnc     .h1
-        cmp     byte [dw_heard], 0      ; the host answered something: try again as usual
-        je      .nodisk
-        mov     di, secbuf
-        call    dw_rd256
+        call    dw_first                ; the first sector of the image: 2 DriveWire sectors
         jc      .nodisk
-.h1:    call    dw_next
+        call    dw_next
         call    dw_rd256
         jc      .nodisk
         cmp     word [secbuf + 1FEh], 0AA55h
@@ -400,6 +485,7 @@ cmd_init:
         mov     di, bpb
         mov     cx, 25
         rep movsb
+        mov     byte [dw_new], 1
         jmp     .inst
 .nobpb: mov     dx, msg_nobpb
 .fail:  mov     ah, 9

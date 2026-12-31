@@ -14,7 +14,7 @@ static char const* g_fmtname;
 static int usage(void)
 {
     fputs("usage: dskfmt [opts] drive:    (format a disk)\n"
-          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hdjp 2hd256 2hd512 2hd1024\n"
+          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hd256 2hd512 2hd1024\n"
           "                     2d256 2d512 2dd256 2dd512\n"
           "  -b<bytes>          sector bytes 256|512|1024\n"
           "  -t<n>              tracks (cylinders x 2)\n"
@@ -38,8 +38,8 @@ static int usage(void)
           "                     boot drive, then copy COMMAND.COM (2HD only)\n", stderr);
 #endif
 #ifdef DSK_OPT_BOOT
-    fputs("  -1, --boot128      first track is 26 x 128 bytes (FM-11 2HD default)\n"
-          "  -n, --noboot       first track is formatted like the others\n", stderr);
+    fputs("  -1, --boot128      first track 26 x 128 (FM-11 2HD: F-BASIC, OS-9, FLEX)\n"
+          "  -n, --noboot       first track is formatted like the others (default)\n", stderr);
 #endif
 #ifdef DSK_OPT_DA
     fputs("  --da<hex>          force BIOS device address\n", stderr);
@@ -201,9 +201,9 @@ int main(int argc, char **argv)
     g_geo.cskew = g_sk_c ? g_cskew : g_skew;
     if (geo_check(&g_geo)) { EPRINTF(stderr, "error: bad geometry\n"); return 1; }
     if (g_boot) geo_set_boot(&g_geo, g_boot);
-    else if (!g_noboot) geo_set_boot(&g_geo, hw_default_boot(&g_geo));
-    if (g_sys && (g_raw || g_diag || g_pseudo || g_geo.b0 != 128 || g_geo.cyl != 77 || g_geo.heads != 2)) {
-        EPRINTF(stderr, "error: --sys needs a 2HD disk with the FM boot track (77 cylinders)\n");
+    else if (!g_noboot && g_diag) geo_set_boot(&g_geo, hw_default_boot(&g_geo));
+    if (g_sys && (g_raw || g_diag || g_pseudo || g_geo.b0 || g_geo.ss != 1024 || g_geo.spt != 8 || g_geo.cyl != 77 || g_geo.heads != 2)) {
+        EPRINTF(stderr, "error: --sys needs the format 2hd1024 (77 cylinders)\n");
         return 1;
     }
 
@@ -219,11 +219,11 @@ int main(int argc, char **argv)
     rc = fmt_all(&g_geo, g_pseudo);
     if (!rc && !g_raw) {
         if (g_geo.b0 == 128 && g_geo.heads == 2) {
-            rc = fs_fm11(&g_geo, 0);
+            rc = fs_fm11(&g_geo);
         } else if (g_geo.ss >= 512 && !g_geo.b0) {
             rc = fs_plain(&g_geo);
-        } else if (g_geo.ss == 256 && !g_geo.b0 && g_geo.cyl <= 42 && g_geo.heads == 2) {
-            rc = fs_fm11(&g_geo, 0);
+        } else if (g_geo.ss == 256 && !g_geo.b0 && g_geo.heads == 2) {
+            rc = fs_fm11(&g_geo);
         } else {
             printf("note: no DOS file system written (this format has none)\n");
         }

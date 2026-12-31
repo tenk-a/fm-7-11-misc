@@ -95,33 +95,28 @@ int fs_plain(Geo const* g)
 
 static int   f_spf, f_spt, f_media;
 static long  f_total;
-static uint8_t const* s_boot;
 
 static void fm_lsec(uint8_t* b, long k)
 {
     memset(b, 0, 512);
     if (k == 0) {
-        if (s_boot) {
-            memcpy(b, s_boot, 512);
-        } else {
-            b[0] = 0xEB; b[1] = 0x3C; b[2] = 0x90;
-            memcpy(b + 3, "FM11DOS ", 8);
-            put16(b, 0x0B, 512);
-            b[0x0D] = 2;
-            put16(b, 0x0E, 1);
-            b[0x10] = 2;
-            put16(b, 0x11, 112);
-            put16(b, 0x13, (unsigned)f_total);
-            b[0x15] = (uint8_t)f_media;
-            put16(b, 0x16, (unsigned)f_spf);
-            put16(b, 0x18, (unsigned)f_spt);
-            put16(b, 0x1A, 2);
-            b[0x26] = 0x29;
-            memcpy(b + 0x2B, "NO NAME    ", 11);
-            memcpy(b + 0x36, "FAT12   ", 8);
-            b[0x3E] = 0xFA; b[0x3F] = 0xF4; b[0x40] = 0xEB; b[0x41] = 0xFD;
-            b[510] = 0x55; b[511] = 0xAA;
-        }
+        b[0] = 0xEB; b[1] = 0x3C; b[2] = 0x90;
+        memcpy(b + 3, "FM11DOS ", 8);
+        put16(b, 0x0B, 512);
+        b[0x0D] = 2;
+        put16(b, 0x0E, 1);
+        b[0x10] = 2;
+        put16(b, 0x11, 112);
+        put16(b, 0x13, (unsigned)f_total);
+        b[0x15] = (uint8_t)f_media;
+        put16(b, 0x16, (unsigned)f_spf);
+        put16(b, 0x18, (unsigned)f_spt);
+        put16(b, 0x1A, 2);
+        b[0x26] = 0x29;
+        memcpy(b + 0x2B, "NO NAME    ", 11);
+        memcpy(b + 0x36, "FAT12   ", 8);
+        b[0x3E] = 0xFA; b[0x3F] = 0xF4; b[0x40] = 0xEB; b[0x41] = 0xFD;
+        b[510] = 0x55; b[511] = 0xAA;
         put_serial(b);
     } else if (k == 1 || k == 1 + f_spf) {
         b[0] = (uint8_t)f_media; b[1] = 0xFF; b[2] = 0xFF;
@@ -146,29 +141,22 @@ static int fm_run(Geo const* g, int t, long k0, int n)
     return 0;
 }
 
-int fs_fm11(Geo const* g, uint8_t const* boot)
+int fs_fm11(Geo const* g)
 {
     static uint8_t lb[512];
     long clus;
     int i, tracks = g->cyl * g->heads;
-    s_boot = boot;
     f_spt = (int)((long)g->spt * g->ss / 512);
-    if (boot) {
-        f_total = (long)(boot[0x13] | (boot[0x14] << 8));
-        f_spf = boot[0x16] | (boot[0x17] << 8);
-        f_media = boot[0x15];
+    if (g->b0) {
+        f_total = 1 + (long)(tracks - 2) * f_spt;
+        f_media = 0xF9;
     } else {
-        if (g->b0) {
-            f_total = 1 + (long)(tracks - 2) * f_spt;
-            f_media = 0xF9;
-        } else {
-            f_total = (long)tracks * f_spt;
-            f_media = 0xFD;
-        }
-        for (f_spf = 1;; ++f_spf) {
-            clus = (f_total - 1 - 2L * f_spf - 7) / 2;
-            if ((long)f_spf * 512 >= ((clus + 2) * 3 + 1) / 2) break;
-        }
+        f_total = (long)tracks * f_spt;
+        f_media = g->cyl <= 42 ? 0xFD : 0xF9;
+    }
+    for (f_spf = 1;; ++f_spf) {
+        clus = (f_total - 1 - 2L * f_spf - 7) / 2;
+        if ((long)f_spf * 512 >= ((clus + 2) * 3 + 1) / 2) break;
     }
     if (g->b0) {
         fm_lsec(lb, 0);

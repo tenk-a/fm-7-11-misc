@@ -298,6 +298,143 @@ static void telnet_tests(int tport)
     in_clear(8);
 }
 
+static void part(uint8_t* table, int i, int type, int start, int count)
+{
+    uint8_t* e = table + 446 + 16 * i;
+    if (i == 0)
+        std::memset(table + 446, 0, 64);
+    e[4]       = (uint8_t)type;
+    e[8]       = (uint8_t)start;
+    e[9]       = e[10] = e[11] = 0;
+    e[12]      = (uint8_t)count;
+    e[13]      = e[14] = e[15] = 0;
+    table[510] = 0x55;
+    table[511] = 0xAA;
+}
+
+static void hd_tests()
+{
+    enum { VOL = 64, DOS_BASE = 64, OS9_BASE = 32 };
+    static uint8_t s_img[(DOS_BASE + VOL) * SECTOR_SIZE];
+    uint8_t        b[3 + SECTOR_SIZE];
+    uint8_t        w[SECTOR_SIZE];
+    uint8_t        f[SECTOR_SIZE];
+    std::memset(w, 0x5A, sizeof w);
+    for (int k = 0; k < 7; ++k) {
+        static char const* const s_name[] = { "a DOS partition", "an FM-11 OS-9 hard disk", "a DOS volume without partitions",
+                                              "a FAT32 partition", "a logical drive in an extended partition",
+                                              "a PC-98 hard disk (NHD)", "a PC-98 hard disk without a header" };
+        uint32_t base = k == 1 ? OS9_BASE : k == 2 ? 0 : DOS_BASE;
+        std::memset(s_img, 0xE5, sizeof s_img);
+        uint8_t* v = s_img + base * SECTOR_SIZE;
+        if (k == 1) {
+            static uint8_t const s_lsn0[] = { 0, 0, VOL, 0, 0, 8, 0, 1, 0, 0, 2 };
+            std::memcpy(v, s_lsn0, sizeof s_lsn0);
+            v[2 * SECTOR_SIZE] = 0xBF;
+        } else {
+            static uint8_t const s_part[] = { 0x80, 1, 1, 0, 1, 3, 32, 0, DOS_BASE / 2, 0, 0, 0, VOL / 2, 0, 0, 0 };
+            static uint8_t const s_bpb[]  = { 0xEB, 0x3C, 0x90, 'T', 'E', 'S', 'T', ' ', ' ', ' ', ' ', 0, 2, 1, 1, 0, 2 };
+            std::memcpy(s_img + 446, s_part, sizeof s_part);
+            s_img[510] = 0x55;
+            s_img[511] = 0xAA;
+            if (k == 3)
+                s_img[446 + 4] = 0x0C;
+            if (k == 4) {
+                part(s_img, 0, 0x05, 8, DOS_BASE / 2 + VOL / 2 - 8);
+                part(s_img + 8 * 512, 0, 0x83, 1, 4);
+                part(s_img + 8 * 512, 1, 0x05, 8, VOL / 2 + 16);
+                part(s_img + 16 * 512, 0, 0x06, DOS_BASE / 2 - 16, VOL / 2);
+            }
+            std::memcpy(v, s_bpb, sizeof s_bpb);
+            if (k >= 5) {
+                static uint8_t const s_geo[] = { 0, 2, 0, 0, 3, 0, 0, 0, 1, 0, 31, 0, 0, 2 };
+                uint8_t* d = s_img + (k == 5 ? 512 : 0);
+                std::memset(s_img + 446, 0, 64);
+                if (k == 5) {
+                    std::memcpy(s_img, "T98HDDIMAGE.R0", 15);
+                    std::memcpy(s_img + 272, s_geo, sizeof s_geo);
+                }
+                std::memcpy(d + 4, "IPL1", 4);
+                std::memset(d + 512, 0, 512);
+                d[512]      = 0xA1;
+                d[513]      = 0xA1;
+                d[512 + 10] = (uint8_t)(k == 5 ? 1 : 4);
+                d[512 + 14] = (uint8_t)(k == 5 ? 2 : 7);
+                v[24]       = (uint8_t)(k == 5 ? 31 : 4);
+                v[26]       = (uint8_t)(k == 5 ? 1 : 2);
+                v[25] = v[27] = 0;
+            }
+        }
+        FILE* fp = std::fopen("dwt2.img", "wb");
+        bool  ok = fp != nullptr && std::fwrite(s_img, 1, sizeof s_img, fp) == sizeof s_img;
+        if (fp != nullptr)
+            std::fclose(fp);
+        put({ OP_SERSETSTAT, 5, 0x29 });
+        ser_write(5, "dw disk insert 2 dwt2.img\r");
+        ok = ok && wait_closed(5) && readex(OP_READEX, 2, 0, b) == E_OK && std::memcmp(b, v, SECTOR_SIZE) == 0;
+        ok = ok && write_sector(OP_WRITE, 2, 5, w) == E_OK && file_sector("dwt2.img", base + 5, f) && std::memcmp(f, w, SECTOR_SIZE) == 0;
+        if (base != 0) {
+            uint32_t n = k != 1 ? (uint32_t)VOL : (uint32_t)(sizeof s_img / SECTOR_SIZE) - base;
+            ok = ok && readex(OP_READEX, 2, n - 1, b) == E_OK && readex(OP_READEX, 2, n, b) == E_READ && write_sector(OP_WRITE, 2, n, w) == E_WRITE;
+        }
+        in_clear(5);
+        char what[96];
+        std::snprintf(what, sizeof what, "image: %s", s_name[k]);
+        check(ok, what);
+        put({ OP_SERSETSTAT, 5, 0x29 });
+        ser_write(5, "dw disk insert 2 dwt2.img raw\r");
+        ok = wait_closed(5) && readex(OP_READEX, 2, 0, b) == E_OK && std::memcmp(b, s_img, SECTOR_SIZE) == 0;
+        ok = ok && readex(OP_READEX, 2, DOS_BASE + VOL - 1, b) == E_OK;
+        in_clear(5);
+        std::snprintf(what, sizeof what, "image, raw: %s", s_name[k]);
+        check(ok, what);
+    }
+}
+
+static void part_tests()
+{
+    enum { P1 = 8, P2 = 32, SECTORS = 64 };
+    static uint8_t const s_bpb[] = { 0xEB, 0x3C, 0x90, 'T', 'E', 'S', 'T', ' ', ' ', ' ', ' ', 0, 2, 1, 1, 0, 2 };
+    static uint8_t s_img[SECTORS * 512];
+    uint8_t        b[3 + SECTOR_SIZE];
+    for (int k = 0; k < 2; ++k) {
+        std::memset(s_img, 0, sizeof s_img);
+        for (int i = 0; i < 2; ++i) {
+            uint8_t* v = s_img + (i == 0 ? P1 : P2) * 512;
+            std::memcpy(v, s_bpb, sizeof s_bpb);
+            v[24]  = 4;
+            v[26]  = 2;
+            v[255] = (uint8_t)(i + 1);
+        }
+        if (k == 0) {
+            part(s_img, 0, 0x06, P1, 8);
+            part(s_img, 1, 0x05, 24, 40);
+            part(s_img + 24 * 512, 0, 0x06, P2 - 24, 32);
+        } else {
+            std::memcpy(s_img + 4, "IPL1", 4);
+            s_img[512] = s_img[512 + 32] = 0xA1;
+            s_img[512 + 10] = s_img[512 + 14] = 1;
+            s_img[512 + 32 + 10] = 4;
+            s_img[512 + 32 + 14] = 7;
+        }
+        FILE* fp = std::fopen("dwt2.img", "wb");
+        bool  ok = fp != nullptr && std::fwrite(s_img, 1, sizeof s_img, fp) == sizeof s_img;
+        if (fp != nullptr)
+            std::fclose(fp);
+        for (int i = 1; i <= 3; ++i) {
+            char cmd[64];
+            std::snprintf(cmd, sizeof cmd, "dw disk insert 2 dwt2.img %d\r", i);
+            put({ OP_SERSETSTAT, 5, 0x29 });
+            ser_write(5, cmd);
+            ok = ok && wait_closed(5);
+            uint8_t r = readex(OP_READEX, 2, 0, b);
+            ok = ok && (i < 3 ? r == E_OK && b[255] == i : r == E_NOTRDY);
+            in_clear(5);
+        }
+        check(ok, k == 0 ? "partition 1, 2, none: MBR" : "partition 1, 2, none: PC-98");
+    }
+}
+
 static void vserial_tests(int port)
 {
     char    cmd[64];
@@ -414,6 +551,8 @@ static void vserial_tests(int port)
     ser_write(5, "tcp connect no.such.host.invalid 23\r");
     check(wait_closed(5, 8000) && std::strncmp(s_in[5], "FAIL 12", 7) == 0, "tcp connect: unknown host -> FAIL, closed");
     in_clear(5);
+    hd_tests();
+    part_tests();
 
     put({ OP_SERREADM, 6, 5 });
     check(quiet(400) && time_ok(), "SERREADM: more than waiting -> no reply, then in step");
@@ -535,6 +674,8 @@ int main(int argc, char** argv)
         check(run_status(a4) == 1, "args: unknown long option -> exit 1");
         check(run_status(a5) == 1, "args: bad tcp port -> exit 1");
         check(run_status(a6) == 0, "args: --help -> exit 0");
+        char const* a8[] = { exe, "-p", "6871", "-n", "0", nullptr };
+        check(run_status(a8) == 1, "args: -n 0 -> exit 1");
         check(run_status(a7) == 1, "args: --ip without a value -> exit 1");
     }
 

@@ -39,8 +39,7 @@ $ man ls
 ## ライセンス
 
 - nitrosix9、`sh` と UNIX のコマンド、`tkkfep`、`kkfep`: zlib License。
-  Copyright (C) 2026 9dOS Project。
 - かな漢字の辞書: 元の pubdic+ の許諾に従う
   (`/sys/tkkdic.txt` `/sys/kkdic.txt`)。
 - NitrOS-9: [The NitrOS-9 Project](https://github.com/nitros9project/nitros9)
-  のもの。移植のソースは [tenk-a/nitros9](https://github.com/tenk-a/nitros9)。
+  のもの。

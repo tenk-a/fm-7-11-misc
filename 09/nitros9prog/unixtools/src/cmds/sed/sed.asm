@@ -227,8 +227,15 @@ subst               pshs      y
 sb1                 pshs      x,y
                     ldy       7,s
                     ldy       C.RE,y
-                    lbsr      search
-                    puls      x,y
+                    cmpx      <cur
+                    beq       sb1c
+                    lda       ,y
+                    cmpa      #'^
+                    bne       sb1c
+                    lda       #1
+                    bra       sb1d
+sb1c                lbsr      search
+sb1d                puls      x,y
                     bne       sb8
                     ldd       <rxbeg
                     cmpd      <rxend
@@ -292,6 +299,8 @@ sb7                 pshs      x
                     bita      #1
                     beq       sb8
                     tst       ,x
+                    bne       sb1
+                    cmpx      <rxend
                     bne       sb1
 sb8                 lda       ,x+
                     beq       sb9

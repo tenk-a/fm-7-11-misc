@@ -12,7 +12,7 @@ FM-11 用の MS-DOS 4.0 と EDR-DOS のディスクイメージを、
 | Git for Windows      | ソースの取得、EDR-DOS の版の文字列             |
 | PowerShell           | `*.ps1` (Windows に付属)                       |
 | DOSBox-X             | MS-DOS 4.0 本体、VZ Editor のビルド            |
-| MinGW-w64 (gcc、g++) | ホスト側のツール (`mkfm11dos` `mkdwdisk` など) |
+| MinGW-w64 (gcc、g++) | ホスト側のツール (`mkfm11dos` `dskcnv` など)   |
 | NASM                 | BIOS シム、FM-11 用のコマンドとドライバ、kkfep |
 | Open Watcom v2       | FORMAT、SYS、DSKIMG の類、EDR-DOS、ZIP、UNZIP  |
 | JWasm                | EDR-DOS                                        |
@@ -48,23 +48,6 @@ cmds\all.bat
 | build | `build.bat` | ツール、DOS、ディスクイメージを作る        |
 | dist  | `dist.bat`  | ディスクイメージを `dist\fm11bs\` に集める |
 
-配るための 7z は `cmds\package.bat` が `package\` に作る
-(場所は環境変数 `FM711MISC_PACKAGE` で変えられる)。
-`cmds\package.bat tools` のように、`msdos4` `edrdos` `tools` から選べる。
-
-| 7z                     | 中身                                                 |
-|------------------------|------------------------------------------------------|
-| `fm11bs-msdos4.7z`     | MS-DOS 4.0 のイメージ、`README.md`、`MANUAL.md`      |
-| `fm11bs-edrdos.7z`     | EDR-DOS のイメージ、`README.md`                      |
-| `fm-7-11-misc-cmds.7z` | `cmds\` の Windows 用のツール、DOS 用の dskimg、説明 |
-
-- 7z の `README.md` は、`doc\package\` の 7z と同じ名前の md。
-- イメージの 7z に入れるのは、2HD の `xtdv` `wddv` `base` `dwbt` と
-  2D の `base` `bas2` `dwbt` の d77。
-- `fm-7-11-misc-cmds.7z` には、`tools\フォルダ名\README.md` も
-  `フォルダ名.md` の名前で入れる。
-  ライセンス文は `tools\LICENSE`。
-
 ### setup
 
 次のものを取ってくる。
@@ -81,8 +64,7 @@ cmds\all.bat
 
 次の順に作る。
 
-1. ホスト側のツール: `tools\mkdwdisk`、`tools\d77img`、
-   `tools\msdosImg2file`、`tools\basicImg2file`、`tools\os9img2file`、
+1. ホスト側のツール: `tools\dskcnv`、
    `tools\drivewire-svr` (DriveWire のホスト)、`tools\kkdic` (辞書も)、
    `tools\dskimg` (FM-11、PC-98、PC/AT、Windows 用)。
    できた `.exe` は `cmds\` に集まる (`tools\init.bat`)。
@@ -94,9 +76,9 @@ cmds\all.bat
 
 ### できるもの
 
-- `86\MS-DOS\v4.0-FM11\diskimage\` の `md*.d77`、`md11dwhd.img`
-- `86\edrdos\fm11\diskimage\` の `ed*.d77`、`ed11dwhd.img`
-- 名前の決まりは `doc/diskimage.md`、中身は各 `diskimage/README.md`。
+- `86\MS-DOS\v4.0-FM11\diskimage\` の `md*.d77`、`md11_hdd.img`
+- `86\edrdos\fm11\diskimage\` の `ed*.d77`、`ed11_hdd.img`
+- 名前の読み方は `doc/diskimage.md`、中身は各 `diskimage/README.md`。
 
 ## 個々のビルド
 

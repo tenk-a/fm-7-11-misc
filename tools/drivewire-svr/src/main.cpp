@@ -24,6 +24,10 @@ static void usage()
         "  -0..-3, --disk0..--disk3 IMG\n"
         "                          disk image (256-byte sectors) for drive 0-3\n"
         "  -r, --read-only         open the following images read-only\n"
+        "  -n, --partition N       use FAT partition N of the following hard disk images\n"
+        "                          (default 1)\n"
+        "  -R, --raw               use the following images from the first sector,\n"
+        "                          also a hard disk image (no search for its volume)\n"
         "  -t, --timeout MS        time-out between the bytes of a transaction\n"
         "                          (default 500)\n"
         "  -v, --verbose           log transactions to stderr\n"
@@ -48,6 +52,8 @@ static OptLong const s_longs[] = {
     { "disk2",           true,  '2' },
     { "disk3",           true,  '3' },
     { "read-only",       false, 'r' },
+    { "partition",       true,  'n' },
+    { "raw",             false, 'R' },
     { "timeout",         true,  't' },
     { "verbose",         false, 'v' },
     { "log",             false, 'L' },
@@ -97,12 +103,14 @@ int main(int argc, char** argv)
     char const* logpath  = nullptr;
     int         verbose  = 0;
     bool        ro       = false;
+    int         part     = 1;
     char const* img[4]   = { nullptr, nullptr, nullptr, nullptr };
-    bool        img_ro[4] = { false, false, false, false };
+    bool        img_ro[4]   = { false, false, false, false };
+    int         img_part[4] = { 1, 1, 1, 1 };
 
     Opts o(argc, argv, s_longs);
     int  c;
-    while ((c = o.next("p:s:b:0:1:2:3:rt:vLl:P:i:h")) != -1) {
+    while ((c = o.next("p:s:b:0:1:2:3:rn:Rt:vLl:P:i:h")) != -1) {
         switch (c) {
         case 'p':
             if (!parse_port(o.arg(), addr, sizeof addr, &tport)) {
@@ -117,10 +125,19 @@ int main(int argc, char** argv)
         case '1':
         case '2':
         case '3':
-            img[c - '0']    = o.arg();
-            img_ro[c - '0'] = ro;
+            img[c - '0']      = o.arg();
+            img_ro[c - '0']   = ro;
+            img_part[c - '0'] = part;
             break;
         case 'r': ro = true; break;
+        case 'n':
+            part = std::atoi(o.arg());
+            if (!all_digits(o.arg()) || part < 1 || part > DwDrive::PART_MAX) {
+                std::fprintf(stderr, "drivewire-svr: bad partition number %s\n", o.arg());
+                return 1;
+            }
+            break;
+        case 'R': part = DwDrive::PART_RAW; break;
         case 't': gap_ms = std::atoi(o.arg()); break;
         case 'v': ++verbose; break;
         case 'L': logpath = "drivewire.log"; break;
@@ -184,11 +201,16 @@ int main(int argc, char** argv)
     for (int i = 0; i < 4; ++i) {
         if (img[i] == nullptr)
             continue;
-        if (!s_server.drive(i).open(img[i], img_ro[i])) {
-            std::fprintf(stderr, "drivewire-svr: cannot open %s\n", img[i]);
+        if (!s_server.drive(i).open(img[i], img_ro[i], img_part[i])) {
+            if (img_part[i] > 1)
+                std::fprintf(stderr, "drivewire-svr: cannot open %s or no partition %d in it\n", img[i], img_part[i]);
+            else
+                std::fprintf(stderr, "drivewire-svr: cannot open %s\n", img[i]);
             return 1;
         }
-        std::fprintf(stderr, "drivewire-svr: drive %d %s%s\n", i, img[i], s_server.drive(i).read_only() ? " (read-only)" : "");
+        DwDrive const& d = s_server.drive(i);
+        std::fprintf(stderr, "drivewire-svr: drive %d %s%s%s\n", i, img[i], d.read_only() ? " (read-only)" : "",
+                     d.base() != 0 ? " (hard disk image)" : "");
     }
 
     std::signal(SIGINT, on_signal);

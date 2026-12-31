@@ -4,7 +4,7 @@
 SBUF    equ     KN                      ; 128 bytes (KN of the text VRAM: not used with it): the command block for the routine: 3Fh, 8 padding, JSR $90C0, END (13 bytes), n, the n bytes
 SMAX    equ     109
 
-; ---- the init: the 6809 routine (LBA 1969-1971 of the boot disk, behind this part) into the sub CPU; [sok]; fmkey.asm (1972-1973) to KEYM; [kok]
+; ---- the init: the 6809 routine (3 sectors of the boot disk) into the sub CPU; [sok]; fmkey.asm (the next 2) to KEYM; [kok]
 s_boot: push    ax
         push    bx
         push    cx
@@ -20,12 +20,22 @@ s_boot: push    ax
         pop     es
         mov     bx, CFGBUF              ; (a scratch buffer at the init)
         mov     ax, 0205h
-        mov     cx, 75 << 8 | 7         ; LBA 1969 = cylinder 75, head 1, sector 7
+%ifdef SEC1024
+        mov     cx, 76 << 8 | 7         ; cylinder 76, head 1, sector 7 of the DOS geometry: the byte 3584 of the track
+%elifdef SEC512
+        mov     cx, 76 << 8 | 10        ; cylinder 76, head 1, sector 10 of 15
+%else
+        mov     cx, 75 << 8 | 1         ; cylinder 75, head 1, sector 1
+%endif
         cmp     byte [uxor], 0
         je      .c
         mov     cx, 39 << 8 | 1         ; the 2D boot disk: cylinder 39, head 1, sector 1 (mkfm11dos --2d)
 .c:     mov     dx, 0100h
-        int     13h
+        cmp     byte [bootu], 0
+        je      .i
+        mov     cx, 25                  ; the hard disk (fmboothd.asm): the sector 24
+        mov     dx, 0080h
+.i:     int     13h
         jc      .r
         mov     si, CFGBUF + 1536
         mov     di, KEYM

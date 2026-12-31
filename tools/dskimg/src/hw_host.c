@@ -442,6 +442,15 @@ int hw_default_boot(Geo const* g)
     return 0;
 }
 
+int hw_probe_boot(Geo const* g)
+{
+#ifdef _WIN32
+    if (IS_DRV(h_cur)) return 0;
+#endif
+    fseek(h_cur->fp, 0L, SEEK_END);
+    return geo_boot_by_size(g, (uint32_t)ftell(h_cur->fp));
+}
+
 int hw_drive_kind(void)
 {
 #ifdef _WIN32

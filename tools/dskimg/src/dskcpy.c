@@ -100,7 +100,7 @@ static int copy_disk(void)
 static int usage(void)
 {
     fputs("usage: dskcpy [opts] src_drive: dst_drive:    (disk -> disk)\n"
-          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hdjp 2hd256 2hd512 2hd1024\n"
+          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hd256 2hd512 2hd1024\n"
           "                     2d256 2d512 2dd256 2dd512\n"
           "  -b<bytes>          sector bytes 256|512|1024\n"
           "  -t<n>              tracks (cylinders x 2)\n"
@@ -193,7 +193,7 @@ int main(int argc, char **argv)
     } else if (g_noboot) {
         g_geo.b0 = 0;
     } else if (!dsk_probed_boot) {
-        geo_set_boot(&g_geo, hw_default_boot(&g_geo));
+        geo_set_boot(&g_geo, hw_probe_boot(&g_geo));
     }
     geo_print(&g_geo, g_how);
     if (!hw_write_ok(&g_geo)) {

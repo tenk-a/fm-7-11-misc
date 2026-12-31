@@ -7,16 +7,15 @@ FM-11 用の NitrOS-9 (Level 1、Level 2) と nitrosix9 (仮) のディスクイ
 
 ## ディスク
 
-| ファイル       | 媒体 | 内容                                                                                |
-|----------------|------|-------------------------------------------------------------------------------------|
-| `ni11l2mx.d77` | 2HD  | ツール入り。漢字の表示と入力                                                        |
-| `ni11l2bt.d77` | 2HD  | 基本                                                                                |
-| `ni10l2bt.d77` | 2D   | 基本                                                                                |
-| `ni11l1bt.d77` | 2HD  | Level 1 の基本                                                                      |
-| `ni10l1bt.d77` | 2D   | Level 1 の基本                                                                      |
-| `nx11mix.d77`  | 2HD  | nitrosix9 (仮)。コマンドやフォルダ構成を UNIX 風にしてみたお試し。`nitrosix9.md` へ |
-| `ni11l2mx.dsk` |      | DriveWire のホスト側のイメージ (`mx` のディスク用)                                  |
-| `ni11l2hd.img` | HDD  | ハードディスク (M2233B) のイメージ。中身は `ni11l2mx.d77` と同じ                    |
+| ファイル         | 媒体 | 内容                                                                                                                                     |
+|------------------|------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `ni11l2mx.d77`   | 2HD  | ツール入り。漢字の表示と入力                                                                                                             |
+| `ni11l2bt.d77`   | 2HD  | 基本                                                                                                                                     |
+| `ni10l2bt.d77`   | 2D   | 基本                                                                                                                                     |
+| `ni11l1bt.d77`   | 2HD  | Level 1 の基本                                                                                                                           |
+| `ni10l1bt.d77`   | 2D   | Level 1 の基本                                                                                                                           |
+| `nx11mix.d77`    | 2HD  | nitrosix9 (仮)。コマンドやフォルダ構成を UNIX 風にしてみたお試し。[nitrosix9.md](nitrosix9.md)、使い方は [doc/usage.md](doc/usage.md) へ |
+| `ni11l2_hdd.img` | HDD  | 起動できるハードディスク (M2233B)。中身は `mx` と同じ。`drivewire-svr` にも流用できる                                                    |
 
 まずは `ni11l2mx.d77`。2HD のドライブがなければ `ni10l2bt.d77`。
 
@@ -48,10 +47,11 @@ DIP スイッチを 6809 のモードにし、ドライブ 0 に入れて起動�
 
 ## 足したプログラム
 
-`mx` のディスクと `ni11l2mx.dsk` に入っている。
-`tkkfep` `kkfep` は 9dOS Project 版の NitrOS-9 用。
+`mx` のディスクと `ni11l2_hdd.img` に入っている。
+`tkkfep` `kkfep` は、この NitrOS-9 用。
 
-- `/dd/bin`: UNIX 風シェル `sh` と UNIX のコマンド (`unixtools.md`)。
+- `/dd/bin`: UNIX 風シェル `sh` と UNIX のコマンド
+  ([unixtools.md](unixtools.md))。
   `/dd/bin/sh` で始め、`exit` で戻る。
 - `tkkfep`: かな漢字変換。起動のときに始まる。
 - `kkfep`: 大きい版のかな漢字変換
@@ -76,10 +76,17 @@ PF10 で入 / 切。ローマ字かカナキーで読みを打ち、SPACE で変
 
 ## ハードディスク
 
-M2233B (10,321,920 バイト) を `/W0` `/W1` として使える。
-nitrosix9 (仮) での使い方は `nitrosix9.md`。
+M2230B (約 5MB) から M2243B (約 67MB) までのハードディスクを 4 台まで、
+`/W0`〜`/W3` として使える。
+nitrosix9 (仮) での使い方は [doc/usage.md](doc/usage.md)。
 
-初期化する。**中身は全部消える。**
+`ni11l2_hdd.img` は、起動できるハードディスクのイメージ。
+コマンド全部と大きい辞書が入っている。
+Fm11.exe では HDD0 に指定し、DIP スイッチの起動の設定をハードディスクにする。
+HDD1〜HDD3 に指定したときは、DIP スイッチのドライブも 1〜3 にする。
+`/DD` は起動したハードディスクになる。
+
+空のハードディスクは、初期化してから使う。**中身は全部消える。**
 
 ```
 format /w0 l
@@ -88,7 +95,7 @@ format /w0 l
 確認には `y` を 2 回押し、`Disk name:` に名前を入れ、
 `Physical Verify desired?` には `n` を押す。
 
-ハードディスクから起動できるようにするには、続けて次を動かす。
+`/W0` から起動できるようにするには、続けて次を動かす。
 `/DD` の中身を全部写すので、10 分ほどかかる。
 
 ```
@@ -97,32 +104,32 @@ format /w0 l
 
 終わったら、DIP スイッチの起動の設定をハードディスクにして起動する。
 
-Fm11.exe では、空のファイルを作って HDD0 に指定する。
+Fm11.exe で空のハードディスクから始めるときは、空のファイルを作って
+HDD0 に指定する。
 
 ```
 fsutil file createnew fm11hd.img 10321920
 ```
 
-`ni11l2hd.img` は、そのまま起動できるハードディスクのイメージ。
-Fm11.exe では HDD0 に指定し、DIP スイッチの起動の設定をハードディスクにする。
-
 ## DriveWire
 
 RS-232C でつないだパソコンのディスクイメージを、ドライブとして使う。
 パソコンでは `fm-7-11-misc-cmds.7z` の `drivewire-svr` などを動かす。
+`drivewire-svr` には、ハードディスクのイメージ `ni11l2_hdd.img` をそのまま
+流用できる。
 
 ```
-drivewire-svr -s COM3 -b 19200 -0 ni11l2mx.dsk
+drivewire-svr -s COM3 -b 19200 -0 ni11l2_hdd.img
 ```
 
 `mx` のディスクで起動すると、`/X0` `/X1` として使える。
-`ni11l2mx.dsk` (120MB) にはコマンド全部と大きい辞書が入っている。
+ハードディスクとして使っている間は、`drivewire-svr` に指定しない。
 
 つなぐのはチャネル 0。通信の速さは DIP スイッチに合わせる。
 
 ## ライセンス
 
 - NitrOS-9: [The NitrOS-9 Project](https://github.com/nitros9project/nitros9)
-  のもの。移植のソースは [tenk-a/nitros9](https://github.com/tenk-a/nitros9)。
+  のもの。
 - unixtools、`tkkfep`、`kkfep`: zlib License (`LICENSE`)。
   辞書は元の pubdic+ の許諾に従う。

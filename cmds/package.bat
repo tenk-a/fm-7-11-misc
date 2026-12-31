@@ -45,7 +45,7 @@ mkdir %C%
 copy /y doc\package\%P%.md %C%\README.md >nul
 if errorlevel 1 (echo package.bat: no doc\package\%P%.md& exit /b 1)
 copy /y tools\LICENSE %C%\LICENSE >nul
-for %%T in (dskimg msdosImg2file basicImg2file os9img2file mkdwdisk drivewire-svr d77img kkdic) do (
+for %%T in (dskimg dskcnv drivewire-svr kkdic) do (
     call :tool %%T
     if errorlevel 1 exit /b 1
 )
@@ -66,6 +66,7 @@ for %%E in (tools\%1\bin\*.exe tools\%1\bin\HOST\*.exe) do if exist cmds\%%~nxE 
     set HIT=1
 )
 if not defined HIT (echo package.bat: no exe of tools\%1, run build.bat first& exit /b 1)
+if exist tools\%1\src\%1.ini copy /y tools\%1\src\%1.ini %C%\ >nul
 copy /y tools\%1\README.md %C%\%1.md >nul
 if errorlevel 1 (echo package.bat: no tools\%1\README.md& exit /b 1)
 exit /b 0
@@ -79,9 +80,9 @@ exit /b 0
 :pack
 set Z=%OUT%\%1.7z
 set L=
-for %%N in (11xtdv 11wddv 11base 11dwbt 10base 10bas2 10dwbt) do (
-    if not exist dist\fm11bs\%2%%N.d77 (echo package.bat: no dist\fm11bs\%2%%N.d77, run dist.bat first& exit /b 1)
-    call set "L=%%L%% %2%%N.d77"
+for %%N in (11xtdv.d77 11wddv.d77 11base.d77 10base.d77 10bas2.d77 10dwbt.d77 11_hdd.img) do (
+    if not exist dist\fm11bs\%2%%N (echo package.bat: no dist\fm11bs\%2%%N, run dist.bat first& exit /b 1)
+    call set "L=%%L%% %2%%N"
 )
 if not exist dist\%1 mkdir dist\%1
 copy /y doc\package\%1.md dist\%1\README.md >nul

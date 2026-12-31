@@ -9,7 +9,7 @@ NITROS9PROG ?= $(abspath $(TOP)/../nitros9prog)
 KKFEP ?= $(abspath $(TOP)/../kkfep)
 KKDIC ?= $(RETROROOT)/tools/kkdic/bin
 DICS := $(KKDIC)/TKKDIC.DIC $(KKDIC)/TKKD128.DIC $(KKDIC)/KKDIC.DIC $(KKDIC)/KKD128.DIC
-D77IMG ?= $(RETROROOT)/tools/d77img/bin/d77img
+DSKCNV ?= $(RETROROOT)/tools/dskcnv/bin/dskcnv
 AS63 ?= as63
 BUILD ?= $(TOP)/build
 BIN ?= $(TOP)/bin
@@ -47,7 +47,7 @@ trees: progs
 	$(MAKE) $(foreach d,$(DISKS),$(BUILD)/$(d)mix.tree)
 testdisks: progs
 	$(MAKE) testimages
-progs: $(NX)/ready $(KKFEP)/bin/tkkfep $(KKFEP)/bin/kkfep $(DICS) $(D77IMG)
+progs: $(NX)/ready $(KKFEP)/bin/tkkfep $(KKFEP)/bin/kkfep $(DICS) $(DSKCNV)
 	$(MAKE) -C $(UT)/bld NITROS9=$(NX) AS63=$(AS63) BIN=$(UTBIN) BUILD=$(BUILD)/unixtools-obj
 
 $(KKFEP)/bin/tkkfep: $(wildcard $(KKFEP)/src/tkk*) | $(NX)/ready
@@ -58,8 +58,8 @@ $(KKFEP)/bin/kkfep: $(wildcard $(KKFEP)/src/kk*) | $(NX)/ready
 $(DICS):
 	$(MAKE) -C $(KKDIC)/../src ../bin/$(notdir $@)
 
-$(D77IMG):
-	$(MAKE) -C $(RETROROOT)/tools/d77img/bld
+$(DSKCNV):
+	$(MAKE) -C $(RETROROOT)/tools/dskcnv/src
 
 images: $(foreach d,$(DISKS),$(BIN)/$(d)mix.d77)
 testimages: $(foreach d,$(DISKS),$(BUILD)/$(d)test.d77)
@@ -81,7 +81,7 @@ $(OBJ)/sysgo: $(SRC)/sysgo/sysgo.asm $(UT)/src/cmds/unixtools.inc $(NX)/ready
 DISKSRC := $(filter-out $(SRC)/sysgo/%,$(wildcard $(SRC)/*/*))
 
 DISKVARS = NITROS9DIR=$(NX) NX9TOP=$(TOP) NX9OBJ=$(OBJ) NX9UT=$(UT) NX9UTBIN=$(UTBIN) \
-	KKFEP=$(KKFEP) KKDIC=$(KKDIC) D77IMG=$(D77IMG)
+	KKFEP=$(KKFEP) KKDIC=$(KKDIC) DSKCNV=$(DSKCNV)
 
 # $(1): the disk (nx11), $(2): mix or test, $(3): the folder of the disk tree, $(4): the image
 define diskrule

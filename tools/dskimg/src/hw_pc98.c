@@ -10,9 +10,11 @@ int hw_status;
 
 int hw_write_ok(Geo const* g)
 {
-    return !(g->cyl <= 42 && g->spt * g->ss < 6000);
+    (void)g;
+    return 1;
 }
 static int da_dstep;
+static int da_dstep_on;
 void hw_set_dstep(int on) { da_dstep = on; }
 
 extern unsigned bios1b(unsigned ax, unsigned bx, unsigned cx, unsigned dx, void far *buf);
@@ -35,6 +37,7 @@ void hw_set_da(int da) { da_force = da; }
 
 static void select_geo(Geo const* g)
 {
+    da_dstep_on = da_dstep || g->cyl <= 42;
     if (da_force >= 0) { da_type = da_force & 0xf0; da_unit = da_force & 0x0f; return; }
     if (g->spt * g->ss >= 6000)
         da_type = (g->spt == 18 && g->ss == 512) ? 0x30 : 0x90;
@@ -75,6 +78,7 @@ int hw_open(char const* drv, Geo const* want)
 {
     da_unit = drv_unit(drv);
     if (want) select_geo(want);
+    printf("drive %c: DA/UA %02X (DOS %02X)\n", toupper((uint8_t)drv[0]), da_type | da_unit, dos_da(tolower((uint8_t)drv[0]) - 97));
     return 0;
 }
 
@@ -96,8 +100,12 @@ int hw_default_boot(Geo const* g)
 static int io(int ah, int c, int h, int r, int ss, void far* buf, int len)
 {
     unsigned st;
-    if (da_dstep) c *= 2;
     if (ss == 128) ah &= ~0x40;
+    if (da_dstep_on) {
+        bios1b((unsigned)(((ah & 0x40) | 0x1A) << 8 | (da_type | da_unit)), 0,
+               (unsigned)((ss_to_n(ss) << 8) | (c * 2)), (unsigned)(h << 8), (void far *)0);
+        ah &= ~0x10;
+    }
     st = bios1b((unsigned)((ah << 8) | (da_type | da_unit)), (unsigned)len,
                          (unsigned)((ss_to_n(ss) << 8) | c), (unsigned)((h << 8) | r), buf);
     hw_status = (int)st;
@@ -106,6 +114,18 @@ static int io(int ah, int c, int h, int r, int ss, void far* buf, int len)
 
 int hw_read(int c, int h, int r, int ss, void *buf)  { return io(0x56, c, h, r, ss, buf, ss); }
 int hw_write(int c, int h, int r, int ss, void const* buf) { return io(0x55, c, h, r, ss, (void *)buf, ss); }
+
+int hw_probe_boot(Geo const* g)
+{
+    uint8_t* buf;
+    int n;
+    if (g->spt * g->ss < 6000) return 0;
+    buf = dsk_trkbuf(1024);
+    if (!buf) return 0;
+    n = geo_probe_boot(g, buf);
+    dsk_trkfree(buf);
+    return n < 0 ? 0 : n;
+}
 
 int hw_wprot(void)
 {
@@ -172,10 +192,18 @@ int hw_write_trk(int c, int h, int first, int nsec, int ss, void const* buf)
 
 int hw_format(int c, int h, int nsec, uint8_t const* ids, int ss)
 {
-    unsigned st;
-    if (da_dstep) c *= 2;
-    st = bios1b((unsigned)(((ss == 128 ? 0x1D : 0x5D) << 8) | (da_type | da_unit)), (unsigned)(nsec * 4),
-                         (unsigned)((ss_to_n(ss) << 8) | c), (unsigned)((h << 8) | 0xE5), (void *)ids);
+    unsigned st = 0;
+    int tries;
+    if (da_dstep_on) c *= 2;
+    hw_status0 = -1;
+    for (tries = 0; tries < 3; ++tries) {
+        if (tries) recal();
+        st = bios1b((unsigned)(((ss == 128 ? 0x1D : 0x5D) << 8) | (da_type | da_unit)), (unsigned)(nsec * 4),
+                             (unsigned)((ss_to_n(ss) << 8) | c), (unsigned)((h << 8) | 0xE5), (void *)ids);
+        if (!st) return 0;
+        if (hw_status0 < 0) hw_status0 = (int)st;
+    }
+    hw_status = (int)st;
     return (int)st;
 }
 

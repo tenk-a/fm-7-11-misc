@@ -27,8 +27,8 @@ set OUT=..\bin\%T%
 %CC% -fe=%OUT%\dskimg_w.exe dskimg_w.c dskcore.c track.c inflate.c zipfile.c %HW% -fo=..\build\%T%\
 %CC% -fe=%OUT%\dskcpy.exe dskcpy.c dskcore.c track.c %HW% -fo=..\build\%T%\
 set SYSC=
-if "%T%"=="FM11" set SYSC=sys.c
+if "%T%"=="FM11" set SYSC=sys.c fmsys.c
 %CC% -fe=%OUT%\dskfmt.exe dskfmt.c dskcore.c track.c mkfs.c %SYSC% %HW% -fo=..\build\%T%\
-if "%T%"=="FM11" %CC% -fe=%OUT%\format.exe format.c dskcore.c track.c mkfs.c %HW% -fo=..\build\%T%\
-if "%T%"=="FM11" %CC% -fe=%OUT%\sys.exe sysmain.c sys.c dskcore.c track.c %HW% -fo=..\build\%T%\
+if "%T%"=="FM11" %CC% -fe=%OUT%\format.exe format.c fmsys.c dskcore.c track.c mkfs.c %HW% -fo=..\build\%T%\
+if "%T%"=="FM11" %CC% -fe=%OUT%\sys.exe sysmain.c sys.c fmsys.c dskcore.c track.c %HW% -fo=..\build\%T%\
 popd

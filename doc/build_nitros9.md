@@ -27,11 +27,6 @@ sh cmds/nitros9.sh
 | `build`     | ツール、足すプログラム、代替 ROM、ディスクイメージを作る     |
 | `nitrosix9` | nitrosix9 (仮) のディスクイメージを作る                      |
 | `dist`      | できたイメージを `dist/` の機種のフォルダに集める            |
-| `package`   | 配るための 7z を `package/` に作る (`bsdtar` か `7z` が要る) |
-
-7z は `fm7-nitros9` `fm11ad-nitros9` `mb-s1-nitros9` の 3 つ。
-`package:fm7-nitros9` のように 1 つだけも作れる。
-置き場所は環境変数 `FM711MISC_PACKAGE` で変えられる。
 
 一部のディスクだけを作るときは、`NAMES` に名前を並べる。
 
@@ -57,7 +52,7 @@ NitrOS-9 を別の所に置くときは、その場所を環境変数 `NITROS9` 
 | `dist/fm11ad` | FM-11 (`ni10*` `ni11*` `nx11*`)                 |
 | `dist/mb-s1`  | MB-S1 (`nis1*` `nxs1*`)、BML3 (`nil3*`)         |
 
-名前の決まりは [diskimage.md](diskimage.md)、
+名前の読み方は [diskimage.md](diskimage.md)、
 使い方は [package/](package/) の `*-nitros9.md`。
 
 ## 個々のビルド
@@ -70,4 +65,4 @@ NitrOS-9 を別の所に置くときは、その場所を環境変数 `NITROS9` 
 | `09/kkfep`             | かな漢字変換 `tkkfep` `kkfep`    | `09/kkfep/doc/build.md`             |
 | `machine/mb-s1/altrom` | MB-S1 と BML3 の起動用の代替 ROM | `machine/mb-s1/altrom/doc/build.md` |
 | `tools/kkdic`          | かな漢字変換の辞書               | `tools/kkdic/doc/build.md`          |
-| `tools/d77img`         | D77 形式への変換                 | `tools/d77img/doc/build.md`         |
+| `tools/dskcnv`         | D77 形式への変換                 | `tools/dskcnv/doc/build.md`         |

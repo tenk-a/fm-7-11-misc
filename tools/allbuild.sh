@@ -9,6 +9,7 @@ run() {
     "$@" || fail="$fail $name"
 }
 run basicImg2file make -C basicImg2file/src
+run dskcnv make -C dskcnv/src
 run drivewire-svr sh drivewire-svr/bld/build.sh linux
 run d77img make -C d77img/bld
 run kkdic make -C kkdic/src
@@ -19,6 +20,7 @@ run os9img2file make -C os9img2file/src
 if [ "$1" != native ]; then
     if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
         run basicImg2file.exe make -C basicImg2file/src win
+        run dskcnv.exe make -C dskcnv/src win
         run drivewire-svr.exe sh drivewire-svr/bld/build.sh win
         wcc=x86_64-w64-mingw32-gcc
         run d77img.exe $wcc -O2 -static -o d77img/bin/d77img.exe d77img/src/d77img.c

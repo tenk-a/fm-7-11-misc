@@ -12,7 +12,7 @@ Linux か WSL で行う。NitrOS-9 のソースは別に用意して、場所を
 | [as63]             | unixtools、`sysgo`、`tkkfep`、`kkfep` のアセンブル      |
 | [LWTOOLS]          | NitrOS-9 のアセンブル (`lwasm` `lwlink` `lwar`)         |
 | [ToolShed]         | OS-9 のディスクイメージ (`os9`)                         |
-| `tools/d77img`     | d77 への変換 (このリポジトリのもの。無ければ自動で作る) |
+| `tools/dskcnv`     | d77 への変換 (このリポジトリのもの。無ければ自動で作る) |
 | `09/nitros9prog`   | unixtools のソース (このリポジトリのもの)               |
 | `09/kkfep`         | かな漢字変換 `tkkfep` `kkfep` のソース (同上)           |
 | `tools/kkdic`      | かな漢字の辞書とそれを作るツール (同上)                 |

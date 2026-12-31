@@ -26,6 +26,8 @@ static Layout const s_lay[] = {
     {"2D", 80, 16, 256, 16, 256, 0x00},
     {"2DD", 160, 16, 256, 16, 256, 0x10},
     {"2HD", 154, 26, 256, 26, 256, 0x20},
+    {"2HD 512", 154, 15, 512, 15, 512, 0x20},
+    {"2HD 1024", 154, 8, 1024, 8, 1024, 0x20},
     {"FM-11 2HD 256", 154, 26, 128, 26, 256, 0x20},
     {"FM-11 2HD 512", 154, 26, 128, 15, 512, 0x20},
     {"FM-11 2HD 1024", 154, 26, 128, 8, 1024, 0x20},
@@ -39,7 +41,8 @@ static char const* const s_use =
     "       d77img to-img IN.D77 OUT.IMG      (to-2d is the same)\n"
     "       d77img info   IN.D77\n"
     "       d77img unformatted OUT.D77 [--name NAME] [--media 2d|2dd|2hd]\n"
-    "raw: 327680 (2D), 655360 (2DD), 1025024 (2HD: 77 x 2 x 26 x 256) bytes,\n"
+    "raw: 327680 (2D), 655360 (2DD), 1025024 (2HD: 77 x 2 x 26 x 256),\n"
+    "     1182720 (2HD: 15 x 512), 1261568 (2HD: 8 x 1024) bytes,\n"
     "     or FM-11 2HD: track 0 26 x 128 (FM), the others 26 x 256 (1021696),\n"
     "     15 x 512 (1178368) or 8 x 1024 (1256704)\n";
 

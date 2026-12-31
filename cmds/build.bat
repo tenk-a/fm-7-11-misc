@@ -21,13 +21,8 @@ if not exist %M%\build.ps1 (echo build.bat: no 86\MS-DOS, run setup.bat first& g
 if not exist 86\edrdos\fm11\cmds\build.bat (echo build.bat: no 86\edrdos, run setup.bat first& goto fail)
 if not exist 86\VZEditor\SRC (echo build.bat: no 86\VZEditor, run setup.bat first& goto fail)
 
-echo == tools: mkdwdisk, d77img, msdosImg2file, basicImg2file, os9img2file, drivewire-svr, kkdic, dskimg
-for %%T in (mkdwdisk d77img msdosImg2file basicImg2file) do (
-    if not exist tools\%%T\bin mkdir tools\%%T\bin
-    gcc -std=c99 -O2 -Wall -static -Itools\common\src -o tools\%%T\bin\%%T.exe tools\%%T\src\%%T.c
-    if errorlevel 1 goto fail
-)
-call :os9
+echo == tools: dskcnv, drivewire-svr, kkdic, dskimg
+call tools\dskcnv\src\mk.bat
 if errorlevel 1 goto fail
 call :dwsvr
 if errorlevel 1 goto fail
@@ -39,7 +34,7 @@ for %%V in (FM11 PC98 PCAT HOST) do (
 )
 for %%F in (format sys) do if not exist tools\dskimg\bin\FM11\%%F.exe (echo build.bat: no %%F.exe& goto fail)
 call tools\init.bat >nul
-if not exist cmds\mkdwdisk.exe (echo build.bat: no cmds\mkdwdisk.exe& goto fail)
+if not exist cmds\dskcnv.exe (echo build.bat: no cmds\dskcnv.exe& goto fail)
 
 echo == 86\fm11bios
 call 86\fm11bios\bld\build.bat
@@ -86,14 +81,6 @@ echo build.bat: DOSBox-X: set FM711MISC_DOSBOX to dosbox-x.exe
 popd
 echo build.bat: failed
 exit /b 1
-:os9
-set O=tools\os9img2file
-if not exist %O%\bin mkdir %O%\bin
-if not exist %O%\build\inc\os9 mkdir %O%\build\inc\os9
-if not exist %O%\build\inc\common mkdir %O%\build\inc\common
-copy /y tools\common\src\zipmem.h %O%\build\inc\common\zipmem.h >nul
-gcc -O2 -static -std=gnu99 -w -DJAPANESE -I%O%\build\inc\os9 -o %O%\bin\os9img2file.exe %O%\src\os9img2file.c
-exit /b %errorlevel%
 :dwsvr
 if not exist tools\drivewire-svr\bin mkdir tools\drivewire-svr\bin
 pushd tools\drivewire-svr\src

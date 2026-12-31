@@ -715,7 +715,7 @@ void DwVSer::dw_cmd(int ch, char** w, int n)
     else if (t == 2)
         s = pick(n > 2 ? w[2] : nullptr, s_srv);
     if (s < 0) {
-        fail(c, 10, "dw disk show | insert N PATH | eject N, dw net show, dw server status");
+        fail(c, 10, "dw disk show | insert N PATH [raw | PARTITION] | eject N, dw net show, dw server status");
         return;
     }
     int d = 0;
@@ -725,15 +725,26 @@ void DwVSer::dw_cmd(int ch, char** w, int n)
             return;
         }
         if (s == 1) {
-            if (n < 5) {
-                fail(c, 10, "usage: dw disk insert N PATH");
+            int  part = 1;
+            bool good = n == 5;
+            if (n > 5) {
+                if (std::strcmp(w[5], "raw") == 0) {
+                    part = DwDrive::PART_RAW;
+                    good = true;
+                } else {
+                    good = to_int(w[5], &part) && part >= 1 && part <= DwDrive::PART_MAX;
+                }
+            }
+            if (!good) {
+                fail(c, 10, "usage: dw disk insert N PATH [raw | PARTITION]");
                 return;
             }
-            if (!drives_[(size_t)d].open(w[4], false)) {
-                fail(c, 100, "cannot open the image");
+            if (!drives_[(size_t)d].open(w[4], false, part)) {
+                fail(c, 100, part > 1 ? "cannot open the image or no such partition" : "cannot open the image");
                 return;
             }
-            log_printf(1, "drive %d %s%s", d, w[4], drives_[(size_t)d].read_only() ? " (read-only)" : "");
+            log_printf(1, "drive %d %s%s%s", d, w[4], drives_[(size_t)d].read_only() ? " (read-only)" : "",
+                       drives_[(size_t)d].base() != 0 ? " (hard disk image)" : "");
         } else {
             drives_[(size_t)d].close();
             log_printf(1, "drive %d ejected", d);

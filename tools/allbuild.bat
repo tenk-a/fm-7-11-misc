@@ -10,6 +10,9 @@ echo == basicImg2file
 if not exist basicImg2file\bin mkdir basicImg2file\bin
 %CC% -std=c99 -Wall -Wextra -Icommon\src -o basicImg2file\bin\basicImg2file.exe basicImg2file\src\basicImg2file.c || set FAIL=%FAIL% basicImg2file
 
+echo == dskcnv
+call dskcnv\src\mk.bat || set FAIL=%FAIL% dskcnv
+
 echo == drivewire-svr
 cmake -S drivewire-svr -B drivewire-svr\build\mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release >nul && cmake --build drivewire-svr\build\mingw -j || set FAIL=%FAIL% drivewire-svr
 

@@ -125,7 +125,7 @@ static char const* g_how = "options";
 static int usage(void)
 {
     fputs("usage: dskimg_r [opts] src_drive: [dst_img_file]    (disk -> image)\n"
-          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hdjp 2hd256 2hd512 2hd1024\n"
+          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hd256 2hd512 2hd1024\n"
           "                     2d256 2d512 2dd256 2dd512\n"
           "  -b<bytes>          sector bytes 256|512|1024\n"
           "  -t<n>              tracks (cylinders x 2) 2..170\n"
@@ -384,7 +384,8 @@ int main(int argc, char **argv)
     } else if (g_noboot) {
         g_geo.b0 = 0;
     } else if (!dsk_probed_boot) {
-        geo_set_boot(&g_geo, hw_default_boot(&g_geo));
+        if (hw_open(drv, &g_geo)) return 1;
+        geo_set_boot(&g_geo, hw_probe_boot(&g_geo));
     }
     geo_print(&g_geo, g_how);
     s_trk = dsk_trkbuf(geo_trk_bytes(&g_geo, g_pseudo));

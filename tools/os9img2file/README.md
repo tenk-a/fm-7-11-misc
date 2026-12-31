@@ -4,6 +4,8 @@ https://github.com/tenk-a/misc/tree/master/getFD2Dos9
 
 で公開していたツールの１つ os9img2file の改修版
 
+この機能は [dskcnv](../dskcnv/README.md) に入った。
+
 改修作業の大半は AI (主:Claude code、副:codex) まかせ。
 
 OS-9 / NitrOS-9 (RBF) のディスクイメージの中を一覧し、ファイルを取り出す。

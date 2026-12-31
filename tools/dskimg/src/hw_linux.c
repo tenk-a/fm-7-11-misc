@@ -653,6 +653,21 @@ int hw_probe(Geo *g)
     return 0;
 }
 
+int hw_probe_boot(Geo const* g)
+{
+    Slot *s = s_cur;
+    struct stat st;
+    uint8_t* b;
+    int n = 0;
+    if (s->kind == K_FILE) return fstat(s->fd, &st) == 0 ? geo_boot_by_size(g, (uint32_t)st.st_size) : 0;
+    if (s->kind != K_FDC || g->spt * g->ss < 6000) return 0;
+    b = dsk_trkbuf(1024);
+    if (!b) return 0;
+    if (geo_probe_boot(g, b) == 128) n = 128;
+    dsk_trkfree(b);
+    return n;
+}
+
 static int rw(int wr, int c, int h, int r, int ss, int nsec, void *buf)
 {
     Slot *s = s_cur;

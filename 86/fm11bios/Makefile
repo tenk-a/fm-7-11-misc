@@ -7,8 +7,8 @@ VRAMTOP ?= 640
 CFG     ?= 2
 MKFM    := cmds/mkfm11dos
 SHIMSRC := src/fmbios.asm src/fmvram.asm src/fmems.asm src/fmkj.asm src/fmkjeng.inc src/fmxteng.inc src/fmstreng.inc \
-           src/fmcon.asm src/fmmed.asm src/fmkey.asm src/fmcp437.inc
-DOSPROG := $(addprefix bin/dos/,FMDW.SYS FMANSI.SYS DWTIME.COM FM11MODE.COM FMNLS.SYS FMGX.COM FMHD.SYS FMHDFMT.COM)
+           src/fmcon.asm src/fmmed.asm src/fmhdd.asm src/fmhdinit.asm src/fmkey.asm src/fmcp437.inc
+DOSPROG := $(addprefix bin/dos/,FMDW.SYS FMANSI.SYS DWTIME.COM FM11MODE.COM FMNLS.SYS FMGX.COM FMHD.SYS FMHDFMT.STB)
 TESTS   := $(basename $(notdir $(wildcard test/asm/*.asm)))
 UFLAGS   = -DUNIFIED -DDEFCFG=$(CFG) -DVRAMTOP=$(VRAMTOP)
 
@@ -23,7 +23,8 @@ progs: $(DOSPROG) bin/boot/edrboot.bin $(MKFM)
 tools: $(addprefix bin/test/,$(addsuffix .COM,$(TESTS)))
 
 ifdef NAME
-shim: bin/$(NAME)/fmboot.bin bin/$(NAME)/fmbios.bin $(if $(findstring UNIFIED,$(CONFLAGS)),bin/$(NAME)/fmboot2d.bin)
+shim: bin/$(NAME)/fmboot.bin bin/$(NAME)/fmbios.bin \
+      $(if $(findstring UNIFIED,$(CONFLAGS)),bin/$(NAME)/fmboot2d.bin bin/$(NAME)/fmboothd.bin)
 build/$(NAME)/flags: FORCE
 	@mkdir -p build/$(NAME)
 	@echo '$(CONFLAGS)' | cmp -s - $@ || echo '$(CONFLAGS)' > $@
@@ -31,6 +32,8 @@ build/$(NAME)/fmboot.bin: src/fmboot.asm build/$(NAME)/flags
 	$(NASM) -f bin $(CONFLAGS) -o $@ $<
 build/$(NAME)/fmboot2d.bin: src/fmboot.asm build/$(NAME)/flags
 	$(NASM) -f bin $(CONFLAGS) -DBOOT2D -o $@ $<
+build/$(NAME)/fmboothd.bin: src/fmboothd.asm build/$(NAME)/flags
+	$(NASM) -f bin $(CONFLAGS) -o $@ $<
 build/$(NAME)/fmbios.bin: $(SHIMSRC) build/$(NAME)/flags
 	$(NASM) -f bin $(CONFLAGS) -o $@ $<
 bin/$(NAME)/%.bin: build/$(NAME)/%.bin
@@ -62,7 +65,7 @@ bin/dos/FMGX.COM: src/fmgx.asm src/fmgxeng.inc thirdparty/vgafont16/vgafont16.in
 bin/dos/FMHD.SYS: src/fmhdsys.asm src/fmmdc.inc
 	@mkdir -p bin/dos
 	$(NASM) -f bin -o $@ $<
-bin/dos/FMHDFMT.COM: src/fmhdfmt.asm src/fmmdc.inc
+bin/dos/FMHDFMT.STB: src/fmhdfmt.asm src/fmmdc.inc
 	@mkdir -p bin/dos
 	$(NASM) -f bin -o $@ $<
 bin/boot/edrboot.bin: src/edrboot.asm

@@ -3,6 +3,8 @@
 MS-DOS (FAT12/16/32) と X68000 Human68k のディスクイメージからファイルを
 取り出す。壊れたファイルも見つける。
 
+この機能は [dskcnv](../dskcnv/README.md) に入った。
+
 改造作業の大半は AI (主:Claude code、副:codex) まかせ。
 
 ## 使い方

@@ -9,7 +9,7 @@
 #include "dsk.h"
 
 static Geo   g_geo, g_img;
-static int   g_have_geo, g_da = -1, g_b, g_t, g_s, g_boot, g_noboot, g_pseudo, g_format;
+static int   g_have_geo, g_da = -1, g_b, g_t, g_s, g_boot, g_pseudo, g_format, g_verify;
 static char const* g_fmtname, *g_dir = "", *g_in, *g_imgfmt, *g_drv;
 
 static int   f_auto, f_d88, f_err, f_started, f_need, f_have, f_state;
@@ -21,6 +21,7 @@ static int   f_rawidx;
 
 static uint8_t* tk_data;
 static uint8_t* tk_tmp;
+static uint8_t* vf_buf;
 static unsigned tk_cap;
 static uint8_t tk_ids[SPT_MAX * 4];
 static int  tk_sz[SPT_MAX];
@@ -30,7 +31,7 @@ static int  g_errs, g_need_fmt, g_fmt_first;
 static int usage(void)
 {
     fputs("usage: dskimg_w [opts] src_img_file dst_drive:    (image -> disk)\n"
-          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hdjp 2hd256 2hd512 2hd1024\n"
+          "  -f<fmt>            format: 2d 2dd 2hc 2hd 2hd256 2hd512 2hd1024\n"
           "                     2d256 2d512 2dd256 2dd512\n"
           "  -b<bytes>          sector bytes 256|512|1024\n"
           "  -t<n>              tracks (cylinders x 2)\n"
@@ -39,6 +40,7 @@ static int usage(void)
           "  -d<dir>            input directory\n"
           "  -e, --ext<ext>     default extension of the source image when it\n"
           "                     has none: img | d88 | d77 | d11\n"
+          "  -v, --verify       read each track back after writing and compare\n"
           "  -F, --format       format all tracks first even when the disk format\n"
           "                     is the same (no image: format only)\n", stderr);
     usage_tail();
@@ -89,8 +91,8 @@ static void start_disk(void)
         f_err = 1;
         return;
     }
-    if (hw_open(g_drv, &tg)) { f_err = 1; return; }
     if (f_d88) tg.b0 = (tk_c == 0 && tk_h == 0 && tk_sz[0] == 128) ? 128 : 0;
+    if (hw_open(g_drv, &tg)) { f_err = 1; return; }
     dsk_endline();
     geo_print(&tg, f_auto ? "image" : g_have_geo ? "options" : "image size");
     printf("checking the disk format...");
@@ -110,9 +112,35 @@ static void start_disk(void)
     }
 }
 
+static int verify_sector(int i, int off)
+{
+    int rt, r = tk_ids[i * 4 + 2];
+    for (rt = 0; rt < 3; ++rt) {
+        if (rt && hw_write(tk_c, tk_h, r, tk_sz[i], tk_data + off)) continue;
+        if (hw_read(tk_c, tk_h, r, tk_sz[i], tk_tmp) == 0 && memcmp(tk_tmp, tk_data + off, (size_t)tk_sz[i]) == 0) return 0;
+    }
+    return 1;
+}
+
+static int verify_track(void)
+{
+    int i, off = 0, bad = 0;
+    if (vf_buf && tk_cnt > 1 && sort_track() && hw_read_trk(tk_c, tk_h, 1, tk_cnt, tk_sz[0], vf_buf) == 0
+        && memcmp(vf_buf, tk_data, (size_t)tk_len) == 0) return 0;
+    for (i = 0; i < tk_cnt; ++i) {
+        if (verify_sector(i, off)) {
+            ++bad;
+            EPRINTF(stderr, "verify error: cyl %d head %d sect %d\n", tk_c, tk_h, tk_ids[i * 4 + 2]);
+        }
+        off += tk_sz[i];
+    }
+    g_errs += bad;
+    return bad;
+}
+
 static void write_track(void)
 {
-    int i, off = 0;
+    int i, off = 0, vbad = 0;
     char pmsg[40];
     if (!tk_cnt) return;
     if (!f_started) {
@@ -143,7 +171,12 @@ static void write_track(void)
             off += tk_sz[i];
         }
     }
-    sprintf(pmsg, "wrote %2d sector(s)", tk_cnt);
+    if (g_verify) {
+        printf("%cT%02d: %-34s", 13, tk_c * 2 + tk_h, "verifying");
+        fflush(stdout);
+        vbad = verify_track();
+    }
+    sprintf(pmsg, vbad ? "wrote %2d sector(s), verify error" : g_verify ? "wrote and verified %2d sector(s)" : "wrote %2d sector(s)", tk_cnt);
     printf("%cT%02d: %-34s", 13, tk_c * 2 + tk_h, pmsg);
     fflush(stdout);
     dsk_inprog = 1;
@@ -409,7 +442,8 @@ int main(int argc, char **argv)
             if (strncmp(p, "--ext", 5) == 0) { if (!arg_value(argc, argv, &i, 5, &v)) return usage(); g_imgfmt = v; }
             else if (strcmp(p, "--dstep") == 0) hw_set_dstep(1);
             else if (strcmp(p, "--format") == 0) g_format = 1;
-            else if ((bn = parse_boot(p, &g_pseudo)) != 0) { if (bn < 0) g_noboot = 1; else g_boot = bn; }
+            else if (strcmp(p, "--verify") == 0) g_verify = 1;
+            else if ((bn = parse_boot(p, &g_pseudo)) != 0) { if (bn > 0) g_boot = bn; }
 #ifdef DSK_OPT_SLOW
             else if (strcmp(p, "--slow") == 0) dsk_slow = 1;
 #endif
@@ -427,9 +461,10 @@ int main(int argc, char **argv)
             case 'd': if (!arg_value(argc, argv, &i, 2, &v)) return usage(); g_dir = v; break;
 #ifdef DSK_OPT_BOOT
             case '1': g_boot = 128; break;
-            case 'n': g_noboot = 1; break;
+            case 'n': break;
 #endif
             case 'F': g_format = 1; break;
+            case 'v': g_verify = 1; break;
             case 'e': if (!arg_value(argc, argv, &i, 2, &v)) return usage(); g_imgfmt = v; break;
             default: return usage();
             }
@@ -456,8 +491,7 @@ int main(int argc, char **argv)
         if (g_t) g_geo.cyl = (g_t + 1) / 2;
         if (g_s) g_geo.spt = g_s;
         if (geo_check(&g_geo)) { EPRINTF(stderr, "error: bad geometry\n"); return 1; }
-        if (g_boot) geo_set_boot(&g_geo, g_boot);
-        else if (!g_noboot) geo_set_boot(&g_geo, hw_default_boot(&g_geo));
+        geo_set_boot(&g_geo, g_boot);
     }
 
     if (!g_in) {
@@ -538,6 +572,7 @@ int main(int argc, char **argv)
     tk_data = dsk_trkbuf(tk_cap + 1024);
     if (!tk_data) { EPRINTF(stderr, "error: not enough memory for a track buffer\n"); return 1; }
     tk_tmp = tk_data + tk_cap;
+    if (g_verify) vf_buf = dsk_trkbuf(tk_cap);
 
     if (is_zip && method == 8) {
         int rc = inflate_stream(fp, feed, 0);

@@ -61,6 +61,7 @@ void          dsk_endline(void);
 int           geo_preset(char const* s, Geo *g);
 int           geo_check(Geo const* g);
 int           geo_by_size(uint32_t sz, Geo *g);
+int           geo_boot_by_size(Geo const* g, uint32_t sz);
 void          geo_print(Geo const* g, char const* how);
 uint32_t geo_bytes(Geo const* g);
 int           geo_bspt(Geo const* g);
@@ -104,6 +105,7 @@ void zip_finish(FILE *fp, char const* name, uint32_t crc, uint32_t csize, uint32
 int  hw_open(char const* drv, Geo const* want);
 int  hw_select(char const* drv);
 int  hw_default_boot(Geo const* g);
+int  hw_probe_boot(Geo const* g);
 void hw_close(void);
 int  hw_probe(Geo *g);
 int  hw_read(int c, int h, int r, int ss, void *buf);
@@ -122,15 +124,26 @@ int  trk_geo(Geo const* g, int c, int h, int *ss);
 int  trk_same(int c, int h, int r0, int r1, int ss, uint8_t *buf);
 int  geo_same(Geo const* g, uint8_t *buf);
 int  geo_probe(Geo *g, uint8_t *buf);
+int  geo_probe_boot(Geo const* g, uint8_t *buf);
 int  trk_read(Geo const* g, int c, int h, int retry, uint8_t *buf, char *mrk, int pseudo);
 int  trk_write(Geo const* g, int c, int h, uint8_t const* buf, int pseudo);
 int  trk_format(Geo const* g, int c, int h, int pseudo);
 int  fmt_all(Geo const* g, int pseudo);
 
 int  fs_plain(Geo const* g);
-int  fs_fm11(Geo const* g, uint8_t const* boot);
+int  fs_fm11(Geo const* g);
 extern int      dsk_fs_quiet;
 extern uint32_t dsk_fs_serial;
+
+#define FMSYS_TOTAL 1216
+#define FMSYS_SHIM  16384
+unsigned fat12_get(uint8_t const* fat, unsigned c);
+void fat12_set(uint8_t* fat, unsigned c, unsigned val);
+void fmsys_geo(Geo* g);
+int  fmsys_read(char const* drv, uint8_t* boot, uint8_t* shim);
+int  fmsys_write(uint8_t* boot, uint8_t* shim);
+void fmsys_bpb(uint8_t* boot, uint8_t const* bpb);
+int  fmsys_format(uint8_t* boot, uint8_t* shim);
 
 int  sys_run(int argc, char **argv);
 

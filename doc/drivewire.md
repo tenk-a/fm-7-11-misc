@@ -12,9 +12,10 @@ FM シリーズでも使えるようにしました。
 起動時に自動で時間を設定できます。
 
 DriveWire 自体は、ファイルシステムを扱わず、
-セクタ・データのやり取りをする仕組みで、
-ターゲット OS が扱えるディスクフォーマットが対象になります。  
-[公式仕様サイト](https://github.com/DrPitre/DriveWire/wiki/DriveWire-Specification)
+セクタ・データのやり取りをする仕組みで、ターゲット OS が扱える
+ディスクフォーマットが対象になります。  
+[公式仕様
+サイト](https://github.com/DrPitre/DriveWire/wiki/DriveWire-Specification)
 
 FM-11 の MS-DOS なら FAT12 512 バイト * 16bit セクタ (約 30MB)、
 NitrOS-9 なら 256 バイト * 24bit セクタ
@@ -26,8 +27,10 @@ NitrOS-9 なら 256 バイト * 24bit セクタ
 
 ## RS-232C クロスケーブル
 
-RS-232C クロスケーブルは全線接続のものを使用。(今どきは DB9 と書かれている模様)  
-COM ポートがあるマシンならそれを素直にクロスケーブルで使うのが安上がりでしょう。
+RS-232C クロスケーブルは全線接続のものを使用。
+(今どきは DB9 と書かれている模様)  
+COM ポートがあるマシンならそれを素直にクロスケーブルで使うのが
+安上がりでしょう。
 
 USB 接続の場合、直接 USB ⇔ RS-232C 25pin オス の製品はなさそうで、
 
@@ -47,7 +50,7 @@ FM 用に実験等をすることもあり、公式アプリを参照して
 AI で C++ で作ったものです。
 
 ```
-drivewire-svr -s COM9 -b 19200 -0 md11dwhd.img
+drivewire-svr -s COM9 -b 19200 -0 md11_hdd.img
 ```
 
 のような感じに立ち上げ、DriveWire 使用中は
@@ -103,24 +106,25 @@ DEVICE=FMDW.SYS
 
 - ドライブは E: になります。2D のインターフェースが無い機械と、
   CONFIG.SYS の `REM FM11=` の行に `FD2` を足したときは C: です。
-- 扱えるのは FAT12 で 30MB までのイメージです。
+- 扱えるのは FAT12 で 32MB までのイメージです。
 - 起動のときにホストが答えなくても DOS は起動します。
   ホストが答えるまで、そのドライブが読めないだけです。
+- ホストのイメージを別のものに替えるときは、DOS も起動し直します。
 - `DWTIME` は、ホストが答えないときは何もせずに戻ります。
   `FMDW.SYS` を入れていなくても使えます。
 
 ### ディスクイメージ
 
-| 名前                              | 中身                                         |
-|-----------------------------------|----------------------------------------------|
-| `md11xtdv` `md11wddv` (`ed11...`) | ツール入り。`FMDW.SYS` と `DWTIME` が有効    |
-| `md11dwbt` (`ed11dwbt`)           | DriveWire のディスクを C: にする起動ディスク |
-| `md11dwhd.img` (`ed11dwhd.img`)   | `dwbt` 用のホスト側イメージ (30MB、全部入り) |
+| 名前                              | 中身                                                                                       |
+|-----------------------------------|--------------------------------------------------------------------------------------------|
+| `md11xtdv` `md11wddv` (`ed11...`) | ツール入り。`FMDW.SYS` と `DWTIME` が有効                                                  |
+| `md11dwbt` (`ed11dwbt`)           | DriveWire のディスクを C: にする起動ディスク                                               |
+| `md11_hdd.img` (`ed11_hdd.img`)   | 起動できるハードディスクのイメージ (30MB + 10MB、全部入り)。`drivewire-svr` にも流用できる |
 
 `dwbt` のディスクで起動するときは、ホストで
 
 ```
-drivewire-svr -s COMn -b 19200 -0 md11dwhd.img
+drivewire-svr -s COMn -b 19200 -0 md11_hdd.img
 ```
 
 を先に立ち上げておきます。
@@ -128,19 +132,21 @@ drivewire-svr -s COMn -b 19200 -0 md11dwhd.img
 ### ホスト側のイメージを作る
 
 ```
-mkdwdisk OUT.img [FILE ...]
-msdosImg2file ls OUT.img
-msdosImg2file get -dDIR OUT.img
+dskcnv new -X dos -g fat12 OUT.img [FILE ...]
+dskcnv l OUT.img
+dskcnv x -d DIR OUT.img
 ```
 
-- `mkdwdisk` は FAT12 のイメージを作り、FILE を入れます
-  (フォルダを書けば中身ごと)。大きさを省くと 30MB です。
-- `msdosImg2file` は、イメージの中の一覧 (`ls`) と取り出し (`get`) です。
+- `new -X dos -g fat12` は区画の無い FAT12 のイメージ (30MB) を作り、
+  FILE を入れます。フォルダを 1 つだけ書くと、その中身がルートに入ります。
+  `-g fat12:10m` のように大きさも書けます (320K〜32M)。
+- `l` はイメージの中の一覧、`x` は取り出しです。
 
 ### ディスク・イメージの編集
 
-単純な msdos の img ファイルなので、
-[junnno(N.Inoue)氏の DiskExplorer](https://web.archive.org/web/20241218123715/https://hp.vector.co.jp/authors/VA013937/editdisk/) で plain disk として開いて編集できます。
+単純な msdos の img ファイルなので、[junnno(N.Inoue)氏の
+DiskExplorer](https://web.archive.org/web/20241218123715/https://hp.vector.co.jp/authors/VA013937/editdisk/) で
+plain disk として開いて編集できます。
 
 FM-11 とのファイルのやりとりを、img ファイルを通して行えます。
 
@@ -150,9 +156,8 @@ FM-11 とのファイルのやりとりを、img ファイルを通して行え�
 - ドライバとコマンド: [86/fm11bios/README.md](../86/fm11bios/README.md)
 - ホストのサーバー:
   [tools/drivewire-svr/README.md](../tools/drivewire-svr/README.md)
-- イメージを作る: [tools/mkdwdisk/README.md](../tools/mkdwdisk/README.md)
-- イメージから取り出す:
-  [tools/msdosImg2file/README.md](../tools/msdosImg2file/README.md)
+- イメージを作る、取り出す:
+  [tools/dskcnv/README.md](../tools/dskcnv/README.md)
 - MS-DOS 4.0 (setup の後にできる): `86\MS-DOS\v4.0-FM11` の `MANUAL.md`、
   `diskimage\README.md`
 - EDR-DOS (setup の後にできる): `86\edrdos\fm11` の `README.md`、

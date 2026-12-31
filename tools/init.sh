@@ -6,9 +6,16 @@ n=0
 got=" "
 for f in */bin/* */bin/HOST/* */bin/LINUX/*; do
     [ -f "$f" ] || continue
-    case $f in bin/*|DrivewireBoisy/*) continue ;; esac
+    case $f in bin/*|DrivewireBoisy/*|d77img/*|mkdwdisk/*|msdosImg2file/*|basicImg2file/*|os9img2file/*) continue ;; esac
     name=${f##*/}
     case $name in *test|*test.exe) continue ;; esac
+    case $name in *.ini)
+        if [ ! -f "../cmds/$name" ] || [ "$f" -nt "../cmds/$name" ]; then
+            cp -p "$f" ../cmds/ || exit 1
+            echo "$f"
+        fi
+        continue ;;
+    esac
     m=$(od -An -tx1 -N4 "$f" | tr -d ' \n')
     case $m in
     7f454c46|cffaedfe|cefaedfe|feedfacf|feedface|cafebabe) ;;

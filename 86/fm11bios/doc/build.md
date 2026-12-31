@@ -24,15 +24,19 @@ bld\build.bat
 6809 のルーチン (`src/*.s09` は `make gen09`、`test/asm/*.s09`) には
 as63 も使う。
 
-| 出力                   | 中身                                                                                                | make                              |
-|------------------------|-----------------------------------------------------------------------------------------------------|-----------------------------------|
-| `bin/unified/`         | `fmboot.bin` `fmbios.bin` (起動ディスク用)                                                          | `u`                               |
-| `bin/<名前>/`          | 任意の定義で作ったシム                                                                              | `shim NAME=名前 CONFLAGS="-D..."` |
-| `bin/dos/`             | `FMDW.SYS` `FMANSI.SYS` `DWTIME.COM` `FM11MODE.COM` `FMNLS.SYS` `FMGX.COM` `FMHD.SYS` `FMHDFMT.COM` | `progs`                           |
-| `bin/boot/edrboot.bin` | EDR-DOS のブートセクタ                                                                              | `progs`                           |
-| `bin/test/`            | `test/asm/*.asm` → `.COM`                                                                          | `tools`                           |
-| `cmds/mkfm11dos`       | 起動ディスクのイメージを作るツール                                                                  | `progs`                           |
+| 出力                   | 中身                                                                                  | make                              |
+|------------------------|---------------------------------------------------------------------------------------|-----------------------------------|
+| `bin/unified/`         | `fmboot.bin` `fmboot2d.bin` `fmboothd.bin` `fmbios.bin` (起動ディスク用)              | `u`                               |
+| `bin/<名前>/`          | 任意の定義で作ったシム                                                                | `shim NAME=名前 CONFLAGS="-D..."` |
+| `bin/dos/`             | `FMDW.SYS` `FMANSI.SYS` `DWTIME.COM` `FM11MODE.COM` `FMNLS.SYS` `FMGX.COM` `FMHD.SYS` | `progs`                           |
+| `bin/boot/edrboot.bin` | EDR-DOS のブートセクタ                                                                | `progs`                           |
+| `bin/test/`            | `test/asm/*.asm` → `.COM`                                                            | `tools`                           |
+| `cmds/mkfm11dos`       | 起動ディスクのイメージを作るツール                                                    | `progs`                           |
 
+- `bin/dos/FMHDFMT.STB` も `progs` が作る。`FMHDFMT.COM` の前半で、
+  各 DOS の側が `mkfm11dos hdfmt` でハードディスクの起動部を後ろに
+  つないで `FMHDFMT.COM` にする。2D の起動ディスク (dwbt を除く) には、
+  つながないものを `FMHDFMT.COM` として入れる。
 - `make win` で Windows 用の `cmds/mkfm11dos.exe` を作る
   (mingw-w64 の g++。変数 `WCXX` で変えられる)。
 - シムの定義 (`CONFLAGS`): `-DUNIFIED -DDEFCFG=0|1|2 -DVRAMTOP=640` に、
@@ -51,14 +55,16 @@ as63 も使う。
 ## フォルダ
 
 - `src/` ソース
-  - `fmboot.asm` ステージ 0 (ブートトラックの先頭 512 バイト)
+  - `fmboot.asm` ステージ 0 (先頭トラックの 512 バイト)、
+    `fmboothd.asm` ハードディスク用のステージ 0
   - `fmbios.asm` BIOS シム。`fmvram.asm` `fmems.asm` `fmkj.asm` `fmcon.asm`
-    `fmmed.asm` `fmkey.asm` を取り込む。
+    `fmmed.asm` `fmhdd.asm` `fmhdinit.asm` `fmkey.asm` を取り込む。
     `*.s09` はサブ CPU の 6809 ルーチンで、`*eng.inc` はその生成物
   - `edrboot.asm` EDR-DOS 用のブートセクタ、
     `fmtest.asm` シムのデバッグ用ブートセクタ
   - `fmansi.asm` `fmdwsys.asm` `dwtime.asm` `fm11mode.asm` `fmnls.asm`
-    `fmgx.asm` DOS のコマンドとドライバ
+    `fmgx.asm` `fmhdsys.asm` `fmhdfmt.asm`
+    DOS のコマンドとドライバ
 - `tools/` ホスト側: `mkfm11dos.cpp` (起動ディスクのイメージを作る)、
   `gen09.sh` (6809 ルーチン → `*eng.inc`)、`gen_cp437.cpp` (`fmcp437.inc`)、
   `vgafont.cpp` `shnmfont.cpp` (フォント → `thirdparty/*/*.inc`)

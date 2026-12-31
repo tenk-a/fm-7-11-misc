@@ -36,7 +36,7 @@ NX9DW = RS-232C ch 0, the speed of the DIP switches (19200 bps)
 NX9MACHJA = 富士通 FM-11 (2HD)
 NX9HDJA = format /w0 l     ハードディスクを初期化する (中身は消える)\n/dd/HD/install   このシステムをそこへ写す: そこから起動できる\n\n
 NX9DWJA = RS-232C ch 0、速さは DIP スイッチ (19200 bps)
-NX9D77FLAGS = --name "FM-11 FDD"
+NX9D77FLAGS = -n"FM-11 FDD"
 include $(NX9TOP)/bld/disk.mak
 
 $(NX9RAW): ipl.bin kernelfile $(NX9FS) $(FM11TOOLS)/mkdisk

@@ -42,10 +42,10 @@ build() {
     need
     [ -d "$NITROS9/defs" ] || die "no $NITROS9 (nitros9.sh setup)"
     [ -x "$AS63" ] || die "no $AS63 (nitros9.sh setup)"
-    make -C "$R/tools/d77img/bld"
+    make -C "$R/tools/dskcnv/src"
     make -C "$R/tools/kkdic/src" all dic
     mkdir -p "$R/cmds"
-    cp "$R/tools/d77img/bin/d77img" "$R/cmds/"
+    cp "$R/tools/dskcnv/bin/dskcnv" "$R/cmds/"
     make -C "$R/09/kkfep/src" NOS9="$NITROS9" AS63SRC="$R/thirdparty/as63/src"
     make -C "$R/09/nitros9prog" NITROS9="$NITROS9" AS63="$AS63"
     AS=$AS63 sh "$R/machine/mb-s1/altrom/src/build.sh"
@@ -60,7 +60,7 @@ nitrosix9() {
 
 dist() {
     n=0
-    for f in "$NITROS9"/diskimage/ni*.d77 "$NITROS9"/diskimage/ni*.dsk "$NITROS9"/diskimage/ni*hd.img "$R"/09/nitrosix9/bin/nx*.d77; do
+    for f in "$NITROS9"/diskimage/ni*.d77 "$NITROS9"/diskimage/ni*.dsk "$NITROS9"/diskimage/ni*_hdd.img "$R"/09/nitrosix9/bin/nx*.d77; do
         [ -f "$f" ] || continue
         b=$(basename "$f")
         case $b in
@@ -72,6 +72,10 @@ dist() {
         *) continue ;;
         esac
         t=$(echo "$b" | sed -E "s/^(ni..)base/\1${l}bt/; s/^(ni..)mix/\1${l}mx/")
+        case $t in
+        ni20l2mx.dsk) t=ni20l2mx_dw.img ;;
+        nis1l1mx.dsk) t=nis1l1mx_dw.img ;;
+        esac
         mkdir -p "$R/dist/$m"
         cp -p "$f" "$R/dist/$m/$t"
         echo "dist/$m/$t"
@@ -99,10 +103,11 @@ pack() {
     shift 3
     s=$R/build/package/$p
     rm -rf "$s"
-    mkdir -p "$s" "$OUT"
+    mkdir -p "$s/doc" "$OUT"
     cp "$R/$m" "$s/README.md"
     cp "$R/09/nitros9prog/LICENSE" "$s/LICENSE"
     cp "$R/09/nitrosix9/README.md" "$s/nitrosix9.md"
+    cp "$R/09/nitrosix9/doc/usage.md" "$s/doc/usage.md"
     while [ "$1" != -- ]; do
         cp "$R/09/nitros9prog/$1/README.md" "$s/$1.md"
         shift
@@ -121,11 +126,11 @@ pack() {
 
 package() {
     pack fm7-nitros9 fm7 doc/package/fm7-nitros9.md unixtools -- ni77l1bt.d77 ni77l1bk.d77 ni7al2bt.d77 \
-        ni20l2bt.d77 ni20l2mx.d77 ni20l2mx.dsk ni40l2mx.d77 ni4el2mx.d77 nx20mix.d77
+        ni20l2bt.d77 ni20l2mx.d77 ni20l2mx_dw.img ni40l2mx.d77 ni4el2mx.d77 nx20mix.d77
     pack fm11ad-nitros9 fm11ad doc/package/fm11ad-nitros9.md unixtools -- ni10l2bt.d77 ni11l2bt.d77 ni11l2mx.d77 \
-        ni11l2mx.dsk ni11l2hd.img ni10l1bt.d77 ni11l1bt.d77 ni10n2bt.d77 ni11n2bt.d77 ni11n2mx.d77 nx11mix.d77
+        ni11l2_hdd.img ni10l1bt.d77 ni11l1bt.d77 ni10n2bt.d77 ni11n2bt.d77 ni11n2mx.d77 nx11mix.d77
     pack mb-s1-nitros9 mb-s1 doc/package/mb-s1-nitros9.md unixtools -- nil3l1bt.d77 nis1l1bt.d77 nis1l1mx.d77 \
-        nis1l1mx.dsk nxs1mix.d77
+        nis1l1mx_dw.img nxs1mix.d77
 }
 
 [ $# -gt 0 ] || set -- setup build nitrosix9 dist

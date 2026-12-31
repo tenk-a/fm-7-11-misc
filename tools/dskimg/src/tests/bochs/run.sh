@@ -49,7 +49,7 @@ RC
     rm -rf com1.txt bochs.log ./*.lock c
     timeout "$4" "$BOCHS/bochs.exe" -q -f bochsrc.txt </dev/null >out.txt 2>&1 || true
     says 'END OF RUN'
-    "$root/cmds/msdosImg2file.exe" get -q -p1 -dc hd.img >/dev/null || ng "cannot read hd.img"
+    "$root/cmds/dskcnv.exe" x -q -p 1 -d c hd.img || ng "cannot read hd.img"
 }
 
 # rw FORMAT BYTES TYPE MEDIA SECONDS

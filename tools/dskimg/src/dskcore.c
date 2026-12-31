@@ -172,8 +172,9 @@ int parse_boot(char const* opt, int *pseudo)
 void usage_tail(void)
 {
 #ifdef DSK_OPT_BOOT
-    fputs("  -1, --boot128      first track is 26 x 128 bytes (FM-11 2HD default)\n"
-          "  -n, --noboot       first track is formatted like the others\n", stderr);
+    fputs("  -1, --boot128      first track 26 x 128 (FM-11 2HD: F-BASIC, OS-9, FLEX)\n"
+          "  -n, --noboot       first track is like the others\n"
+          "                     (default: as in the source disk or image)\n", stderr);
 #endif
 #ifdef DSK_OPT_SLOW
     fputs("  --slow             one sector per command (no whole-track I/O)\n", stderr);
@@ -240,6 +241,13 @@ int geo_by_size(uint32_t sz, Geo *g)
     }
     g->b0 = 0;
     return -1;
+}
+
+int geo_boot_by_size(Geo const* g, uint32_t sz)
+{
+    Geo t = *g;
+    geo_set_boot(&t, 128);
+    return geo_bytes(&t) == sz ? 128 : 0;
 }
 
 void geo_print(Geo const* g, char const* how)

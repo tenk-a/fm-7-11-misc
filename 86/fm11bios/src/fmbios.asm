@@ -89,10 +89,28 @@ SIOC    equ     0FD07h
 %endmacro
 %endif
 
+%ifdef STEPS                             ; a test: the steps of the init show a letter, a capital one a byte too (test/asm/steps.asm)
+%macro STEP 1-2
+        int3
+        db      %1
+%if %0 > 1
+        dw      %2
+%endif
+%endmacro
+%else
+%macro STEP 1-2
+%endmacro
+%endif
+
 entry:  jmp     init
         db      'FM11SHIM'
 %ifdef UNIFIED
 uxor:   db      0                       ; 2: booted from the 2D (init): INT 13h units 0, 1 = the 2D, 2, 3 = the 2HD
+; the offset 0Bh: fmboothd.asm writes the next 5 bytes (80h, 1024 cylinders, and the drive that it was started from)
+bootu:  db      0                       ; the INT 13h unit of the boot disk
+h_tab:  dw      0                       ; the units 80h-83h (fmhdd.asm): the cylinders (0: none),
+        db      20h, 0                  ;   MDCS = the DMA channel 2 and the pair of the drive, the unit in the pair
+        times 12 db 0
 %endif
 
 ; ------------------------------------------------------------------ init
@@ -154,7 +172,12 @@ init:   cli
         mov     word [es:%1 * 4], %2
 %endmacro
 %ifdef UNIFIED
+%ifdef STEPS
+        call    TAIL + 2560
+%endif
+        STEP    'a'
         call    cfgparse
+        STEP    'C', m_med
         call    eq2d                    ; equipment (as INT 11h): 4 floppies, 2 without the other FDC or with FD2 (fmmed.asm)
         ; the size of the RAM (the shim is the last 18KB: the end of the RAM = CS + 480h paragraphs) limits the configuration:
         ;   up to 256KB   no text VRAM (0)           below 768KB (C000h)  no B800h screen: 2 -> 1
@@ -180,11 +203,18 @@ lim2:   cmp     byte [vcfg], 2
 limx:   call    calcmem                 ; the memory size for the configuration
         mov     [es:413h], ax
         call    s_boot                  ; the FM mode routine into the sub CPU (any configuration can switch to the FM mode)
+        STEP    'K', kok
+        STEP    'S', sok
+        cmp     byte [kok], 0
+        je      .nhd
+        call    hd_init                 ; the hard disks (fmhdinit.asm: s_boot has read it)
+.nhd:   STEP    'H', h_n
         setvec  10h, int10w             ; the configuration 0 (no text VRAM): the simple INT 10h
         mov     ah, 0Ah                 ; the default mode: the wide configuration: the FM mode with Shift-JIS
         cmp     byte [vcfg], 0
         je      wmode
         call    v_init
+        STEP    'i'
         setvec  10h, int10
         mov     ah, 3                   ; the text VRAM: AX (Shift-JIS) by default, DOSV in the configuration 1
         cmp     byte [vcfg], 1
@@ -195,7 +225,9 @@ wmode:  mov     al, [vinit]
         jne     vmode0
         mov     al, ah
 vmode0: or      al, [vbs]
+        STEP    'j'
         call    m_set                   ; the text mode of CONFIG.SYS (AX: the routine for the kanji goes into the sub CPU now)
+        STEP    'k'
         cmp     byte [vcfg], 2
         jne     novram
         call    ems_init
@@ -253,8 +285,10 @@ tmron:  mov     al, 0FEh                ; only IR0
         mov     al, 10h
         out     dx, al
 %endif
+        STEP    'l'
         mov     si, banner
         call    puts
+        STEP    'm'
 %ifdef CON_SUB
         cmp     byte [kok], 0
         je      nokey
@@ -286,6 +320,7 @@ nokey:
 .st:    hlt
         jmp     .st
 %endif
+        STEP    'N', m_med
         ; continue with the MS-DOS boot sector that fmboot.asm left at 0000:7E00
         xor     ax, ax
         mov     ds, ax
@@ -304,7 +339,10 @@ nokey:
         mov     al, 'J'
         call    con_out
 %endif
-        xor     dx, dx                  ; DL = drive 0
+        xor     dx, dx                  ; DL = the boot drive
+%ifdef UNIFIED
+        mov     dl, [cs:bootu]
+%endif
         jmp     0:7C00h
 
 itab:   dw      41Ah, 1Eh, 41Ch, 1Eh, 480h, 1Eh, 482h, 3Eh      ; keyboard buffer head/tail/start/end (the shim keeps its own key queue)
@@ -1143,7 +1181,7 @@ int1a:  TRC2    't'
 
 ; ------------------------------------------------------------------ disk
 ; INT 13h.  Logical sector LBA = (cylinder * 2 + head) * 13 + sector - 1 is a 512-byte piece of the disk, which is
-; one linear byte stream (the boot track of 26 sectors of 128 bytes, then the tracks of 26 sectors of 256 bytes).
+; one linear byte stream; phys / fmmed.asm turn it into the sectors of the kind of the medium.
 ; the unified shim: the rest (src/fmcon.asm and src/fmmed.asm, up to 2560 bytes) is read by fmboot.asm to CS:TAIL (the last track of the boot disk)
 
 ; the memory size in KB for the DOS (the configuration [vcfg]) -> [memkb], AX; DS = CS
@@ -1209,6 +1247,7 @@ cfgparse:
         xor     ch, ch
         mul     cx
         add     ax, [es:bx + 0Eh]       ; the first sector of the root directory
+        add     ax, [es:bx + 1Ch]       ; (the hard disk: the sectors before the volume)
         mov     [cb_root], ax
         mov     ax, [es:bx + 11h]
         mov     cl, 5
@@ -1403,7 +1442,7 @@ cb_read:
         inc     dl
         mov     cl, dl
         mov     ch, bl
-        xor     dl, dl
+        mov     dl, [bootu]
         mov     bx, CFGBUF
         mov     ax, 0201h
         push    cs
@@ -1513,7 +1552,7 @@ int13:  sti
         TRC     'p'
         cmp     dl, 4
         jae     .bad
-        mov     cx, 4C10h               ; max cylinder 76, 16 sectors per track: the most of the media (13, 15, 16);
+        mov     cx, 5110h               ; max cylinder 81, 16 sectors per track: the most of the media (13, 15, 16);
                                         ; DISKCOPY refuses a medium with more sectors than the drive
         mov     bl, 4                   ; 1.44 MB type (FORMAT.EXE, SYS.EXE: 2HD)
 %ifdef UNIFIED
@@ -1531,8 +1570,12 @@ int13:  sti
         pop     ds
         clc
         retf    2
+%ifdef UNIFIED
+.bad:   jmp     hd_parm                 ; fmhdd.asm: the hard disk
+%else
 .bad:   mov     ah, 1
         jmp     .err
+%endif
 
 ; read or write AL sectors: CH, CL, DH = cylinder, sector, head; DL = drive; ES:BX = buffer
 rw:     mov     [u_ax], ax              ; the disk code has its own stack: the DOS init stack is small
@@ -1559,15 +1602,19 @@ rw:     mov     [u_ax], ax              ; the disk code has its own stack: the D
         jz      .done
         cmp     dl, 4
         jb      .drv
+%ifdef UNIFIED
+        jmp     hd_drv                  ; fmhdd.asm: the hard disk
+%else
         mov     ah, 1
         jmp     .fail
+%endif
 .drv:
 %ifdef UNIFIED
         jmp     med_drv                 ; fmmed.asm: the FDC of the unit and the kind of the medium (it comes back to .u0b)
 %else
         mov     word [v_kind], 0D00h    ; drives 0, 1: the 2HD FDC (kind 0, 13 sectors); drives 2, 3: the 2D mini FDC (kind 1, 8 sectors)
         mov     word [v_fb], FCMD
-        mov     byte [v_cyl], 76
+        mov     byte [v_cyl], 81
         cmp     dl, 2
         jb      .u0
         sub     dl, 2
@@ -1657,30 +1704,22 @@ usestack:
 ; Logical sector 0 is the boot sector: physical sectors 1-4 (128 bytes) of the boot track.  Logical sector k >= 1 is
 ; the 512-byte piece k-1 of the data tracks (the tracks after the boot track, 26 sectors of 256 bytes): 13 per
 ; track, 2 physical sectors each.  The rest of the boot track is not visible to the DOS.
+; .lin: every track has 26 sectors of 256 bytes (kind 6): sector k = the piece k of the disk.
 phys:   mov     ax, [v_lsec]
         cmp     byte [v_kind], 0
         je      .h
-        mov     dx, ax                  ; 2D: no boot track, 8 pieces of 512 bytes per track side
-        and     dx, 7
-        mov     cl, 3
-        shr     ax, cl
-        mov     [v_g], al
-        shl     dx, 1
-        inc     dx
-        mov     [v_s2], dl
-        mov     word [v_usize], 256
-        jmp     short .go
+        mov     cx, 8                   ; 2D: no boot track, 8 pieces of 512 bytes per track side
+        jmp     short .div
 .h:     or      ax, ax
         jnz     .vol
         mov     byte [v_g], 0
         mov     byte [v_s2], 1
         mov     word [v_usize], 128
         jmp     short .go
-.vol:   dec     ax
-        xor     dx, dx
-        mov     cx, 13
-        div     cx                      ; ax = data track, dx = 512-byte piece in it
-        add     ax, 2                   ; physical track: the boot track is 0, track 1 holds the rest of the shim
+.vol:   add     ax, 25                  ; the piece k - 1 from the physical track 2 on: the boot track is 0, track 1 is not used
+.lin:   mov     cx, 13
+.div:   xor     dx, dx
+        div     cx                      ; ax = physical track, dx = 512-byte piece in it
         mov     [v_g], al
         shl     dx, 1
         inc     dx
@@ -1759,6 +1798,11 @@ b_set:  mov     [v_dlo], ax
 ; and 6 clear), the one of the 2D FDC the number + 80h (motor on, then the spin-up time); it is written only when it
 ; does not hold that value already, and a newly selected drive is restored (the FDC has one track register).
 ; The end of a command is the IRQ bit of the FDC (base + 7, bit 6), with a time-out.
+%ifdef UNIFIED
+fdcprobe:
+        mov     byte [v_try], 2         ; (two tries)
+        jmp     short fdcunit.try
+%endif
 fdcunit:
         mov     byte [v_try], 4
 .try:   mov     si, [v_fb]
@@ -1893,6 +1937,10 @@ fdccmd: mov     dx, si
         in      al, dx
         ret
 
+%ifdef UNIFIED
+%include "src/fmhdd.asm"
+%endif
+
 %ifdef TRC2ON
 trhex:  push    ax                      ; print AX as 4 hex digits and a blank
         mov     al, ah
@@ -1917,7 +1965,11 @@ trh4:   add     al, '0'
 %endif
 
 ; ------------------------------------------------------------------ data
+%ifdef STEPS
+banner: db      0Dh, 0Ah, '*', 0Dh, 0Ah, 0
+%else
 banner: db      0Dh, 0Ah, 'PC/XT-style DOS for FM-11', 0Dh, 0Ah, 0
+%endif
 putcmd: db      03h, 1, 0               ; PUT, count 1, the character
 inkcmd: db      29h, 0, 0               ; INKEY, no wait
 cfgtab: dw      8                       ; length, model (FFh = PC), submodel, revision, feature bytes
@@ -1926,6 +1978,11 @@ dtable: db      0DFh, 02h, 25h, 02h, 13, 2Ah, 0FFh, 50h, 0F6h, 0Fh, 08h
 
 %ifdef UNIFIED
 v_pfn:  dw      phys
+m_med:  db      0FFh, 0FFh              ; per 2HD drive: 0FFh unknown
+v_gen:  db      0
+v_hoff: dw      0                       ; 0 or 512: the half of a 1024-byte sector
+c_drv:  db      0FFh                    ; BOUNCE holds the 1024-byte sector of the drive c_drv (0FFh: none), track / sector c_gs
+c_gs:   dw      0
 %endif
 v_op:   db      0
 v_drv:  db      0
@@ -1965,7 +2022,7 @@ b_bank: db      0
 v_dir:  db      0
 v_kind: db      0
 v_spt:  db      13
-v_cyl:  db      76
+v_cyl:  db      81
 v_fb:   dw      FCMD
 v_bx:   dw      0
 v_es:   dw      0
@@ -1992,9 +2049,12 @@ TAIL    equ     2300h
         ; (negative: the resident rest is larger than 2560 bytes (CFGBUF, PREV), or cfgparse is shorter than KN, KO (320 bytes))
         times   TAIL + 2560 - ($ - $$) - ((cb_end - cfgparse) < 320) * 8000h db 0
 %include "src/fmstreng.inc"
-        times   1536 - str_englen db 0  ; (negative: fmstr.s09 does not fit the 3 sectors s_boot reads)
+        times   1280 - str_englen db 0  ; (negative: fmstr.s09 does not fit before fmhdinit.asm)
+section .hdi vstart=CFGBUF+1280 follows=.text align=1
+%include "src/fmhdinit.asm"
+        times   256 - ($ - $$) db 0
 KEYM    equ     4400h
-section .key vstart=KEYM follows=.text align=1
+section .key vstart=KEYM follows=.hdi align=1
 %include "src/fmkey.asm"
         times   1024 - ($ - $$) db 0
 %endif

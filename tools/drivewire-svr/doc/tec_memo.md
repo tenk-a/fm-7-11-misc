@@ -4,9 +4,23 @@
 
 - ディスク: READ / READEX / WRITE と再送、ドライブ 0-255。
   イメージは 256 バイトのセクタの並び。書き込みは 1 セクタごとに書き出す。
+- ハードディスクのイメージは、中のボリュームの先頭をセクタ 0 として見せる。
+  開いたときに次の順で調べ、ボリュームの外は読み書きできない。
+  - NHD と HDI は、ヘッダを飛ばしてから調べる。
+  - 先頭が RBF のボリュームなら、そのまま。
+  - PC-98 の区画表 (先頭のセクタに `IPL1`) があれば、最初の FAT の区画。
+    ヘッダの無いイメージは、区画の BPB のヘッド数とセクタ数から、
+    シリンダの大きさを決める。
+  - 区画表があれば、最初の FAT の区画 (種類 01h 04h 06h 0Bh 0Ch 0Eh)。
+    基本区画に無ければ、拡張区画 (05h 0Fh) の論理ドライブを順に見る。
+  - セクタ 32 から RBF のボリュームがあれば、そこから
+    (FM-11 の NitrOS-9 のハードディスク)。
+  - FAT の区画が複数あれば、`-n` か `dw disk insert` の番号のもの。
+    その番号の区画が無ければ、開かずにエラーにする。
+  - `-R` か `dw disk insert` の `raw` なら調べず、先頭から見せる。
 - TIME、PRINT、RESET / INIT / TERM / GETSTAT / SETSTAT / NOP。
   DWINIT には 4 を返す。
-- 仮想シリアル: チャネル 0-14 (SERINIT / SERTERM / SERSETSTAT、
+- 仮想シリアル (実験): チャネル 0-14 (SERINIT / SERTERM / SERSETSTAT、
   SERREAD / SERREADM、FASTWRITE / SERWRITE / SERWRITEM)。
   チャネルごとに仮想モデムがつながる。
 
@@ -21,7 +35,7 @@
 | `$F5`      | 書けない                  |
 | `$F6`      | イメージなし              |
 
-## 仮想モデム
+## 仮想モデム (実験)
 
 開いたチャネルはコマンドの状態から始まり、CR で終わる行を受ける。
 
@@ -48,8 +62,8 @@
 
 ### dw
 
-- `dw disk show`、`dw disk insert N PATH`、`dw disk eject N`、`dw net show`、
-  `dw server status`。語は短くしてよい。
+- `dw disk show`、`dw disk insert N PATH [raw | 区画]`、`dw disk eject N`、
+  `dw net show`、`dw server status`。語は短くしてよい。
 - `OK` と結果の行を返してチャネルを閉じる。
 
 ### 行の終わり

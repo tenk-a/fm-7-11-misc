@@ -319,6 +319,20 @@ int hw_write(int c, int h, int r, int ss, void const* buf)
     return sector_io(cur, c, h, r, ss, 1, (void*)buf);
 }
 
+int hw_probe_boot(Geo const* g)
+{
+    int b = hw_default_boot(g), n;
+    uint8_t* buf;
+    if (!b) return 0;
+    buf = dsk_trkbuf(1024);
+    if (!buf) return b;
+    s_tries = 1;
+    n = geo_probe_boot(g, buf);
+    s_tries = 3;
+    dsk_trkfree(buf);
+    return n < 0 ? b : n;
+}
+
 static int track_io(Fdc const* f, int c, int h, int first, int nsec, int ss, int writing, void* buf);
 
 static int part_io(Fdc const* f, int c, int h, int first, int n, int ss, int writing, uint8_t* buf)

@@ -3,6 +3,8 @@
 F-BASIC (FM-8、FM-7、FM77AV、FM-11) と N88-BASIC (PC-8801、PC-9801) の
 ディスクイメージからファイルを取り出す。壊れたファイルも見つける。
 
+この機能は [dskcnv](../dskcnv/README.md) に入った。
+
 作業の大半は AI (Claude code) まかせ。
 
 ## 使い方

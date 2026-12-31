@@ -10,7 +10,7 @@ OS の移植やツール類等です。
 
 | 内容                                                                             | 対応機種                 | バイナリ                                                   | ビルド環境     |
 |----------------------------------------------------------------------------------|--------------------------|------------------------------------------------------------|----------------|
-| [NitrOS-9](https://github.com/tenk-a/nitros9) [(ビルド)](doc/build_nitros9.md)   | FM-7 系、FM-11、S1、BML3 | [Release](https://github.com/tenk-a/nitros9/releases)      | [Linux (WSL)   |
+| [NitrOS-9](https://github.com/tenk-a/nitros9) [(ビルド)](doc/build_nitros9.md)   | FM-7 系、FM-11、S1、BML3 | [Release](https://github.com/tenk-a/nitros9/releases)      | Linux (WSL)    |
 | [MS-DOS 4.0](https://github.com/tenk-a/MS-DOS)                                   | FM-11                    | [Release](https://github.com/tenk-a/MS-DOS/releases)       | Windows        |
 | [Enhanced DR-DOS](https://github.com/tenk-a/edrdos)                              | FM-11                    | [Release](https://github.com/tenk-a/edrdos/releases)       | Windows        |
 | [かな漢字変換 (DOS)](86/kkfep/README.md)                                         | FM-11、PC-98、PC/AT      | (各osに含)                                                 | Windows        |
@@ -63,7 +63,7 @@ dskimg_w  ni20l2mx.d77 b:
 
 - ツールの一覧は [tools/README.md](tools/README.md)。
 - ディスクイメージは MSDOS での書込を考慮し 8.3 形式.
-  名前のルールは [doc/diskimage.md](doc/diskimage.md)。
+  名前の読み方は [doc/diskimage.md](doc/diskimage.md)。
 
 ## ホスト側ツール
 

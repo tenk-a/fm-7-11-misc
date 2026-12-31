@@ -1,17 +1,11 @@
 ; FMMED - 512/1024-byte sector 2HD media support (shim resident tail)
 
-m_med:  db      0FFh, 0FFh              ; per 2HD drive: 0FFh unknown
-v_gen:  db      0
-v_hoff: dw      0                       ; 0 or 512: the half of a 1024-byte sector
-c_drv:  db      0FFh                    ; BOUNCE holds the 1024-byte sector of the drive c_drv (0FFh: none), track / sector c_gs
-c_gs:   dw      0
-
 ; rw: CX = cylinder / sector, DH = head, DL = the unit (0-3; exchanged by uxor after a 2D boot).  Goes on at rw.u0b.
 med_drv:
         xor     dl, [uxor]
         mov     word [v_kind], 0D00h    ; units 0, 1: the 2HD FDC (kind 0, 13 sectors); 2, 3: the 2D mini FDC (kind 1, 8 sectors)
         mov     word [v_fb], FCMD
-        mov     byte [v_cyl], 76
+        mov     byte [v_cyl], 81
         cmp     dl, 2
         jb      .u0
         sub     dl, 2
@@ -43,12 +37,14 @@ med_hook:
 .dos:   or      al, al
         jz      .r
         mov     word [v_pfn], gphys
-        mov     word [v_spt], 4F40h     ; (v_spt, v_cyl) 2: 64 sectors (the sector is the DOS one: LBA = track * 64 + sector - 1), cylinders 0-79
+        cmp     al, 6                   ; 6: 13 sectors, cylinders 0-81 (as set above)
+        je      .r
+        mov     word [v_spt], 5140h     ; (v_spt, v_cyl) 2: 64 sectors (the sector is the DOS one: LBA = track * 64 + sector - 1), cylinders 0-81
         cmp     al, 3
         je      .k3
         cmp     al, 4
         jb      .r
-        mov     word [v_spt], 4C0Fh     ; 4: the FM boot track, then 15 sectors of 512 bytes per track; 5: 8 sectors of 1024 bytes; cylinders 0-76
+        mov     word [v_spt], 510Fh     ; 4: the FM boot track, then 15 sectors of 512 bytes per track; 5: 8 sectors of 1024 bytes; cylinders 0-81
         je      .r
 .k3:    mov     byte [v_spt], 16
 .r:     jmp     rw.u0b
@@ -77,12 +73,8 @@ eq2d:   mov     ah, 41h
         ret
 eqw:    dw      00C1h
 
-fdcprobe:
-        mov     byte [v_try], 1
-        jmp     fdcunit.try
-
-; CX = the bytes of the DMA (1024: MFM, 128: FM) -> the sector 1 of the track 0 into the buffer, which is filled with A5h before; the bytes
-; that changed tell the length.  AL = 0 (up to 256 bytes) 2 (512) 3 (1024), CF = no sector
+; CX = the bytes of the DMA (1024: MFM, 255: FM) -> the sector 1 of the track 0 into the buffer, which is filled with A5h before; the bytes
+; that changed tell the length.  AL = 0 (128 bytes) 1 (256) 2 (512) 3 (1024), CF = no sector
 probe:  mov     [v_usize], cx
         mov     di, BOUNCE
         mov     cx, 512
@@ -98,19 +90,18 @@ probe:  mov     [v_usize], cx
         repe    scasb
         cld
         je      .f
-        mov     al, 0
-        cmp     cx, 256
-        jb      .ok
-        mov     al, 2
-        cmp     cx, 512
-        jb      .ok
-        inc     al
+        mov     al, 3                   ; CX = the offset of the last changed byte
+.n:     test    ch, 2
+        jnz     .ok
+        shl     cx, 1
+        dec     al
+        jnz     .n
 .ok:    clc
         ret
 .f:     stc
         ret
 
-; AL = the kind of the medium in the drive [v_drv]; CX, DX are kept
+; AL = the kind of the medium in the drive [v_drv] (BX = the same); CX, DX are kept
 detect: push    cx
         push    dx
         push    es
@@ -122,33 +113,33 @@ detect: push    cx
         push    cs
         pop     es
         call    b_on
-        mov     bl, [v_drv]
-        xor     bh, bh
-        mov     cx, 128                 ; an FM-11 disk (the FM boot track) first, when the drive had one
-        mov     al, [m_med + bx]
-        cmp     al, 0
-        je      .t
-        cmp     al, 4
-        je      .t
-        cmp     al, 5
-        je      .t
+        mov     cx, 255                 ; an FM-11 disk (the FM boot track) first, when the drive had one
+        test    byte [m_med + bx], 2    ; (the kinds 0, 4, 5)
+        jz      .t
         mov     cx, 1024
 .t:     call    probe
         jnc     .s
-        xor     cx, 1024 ^ 128          ; the other: 128 <-> 1024
+.o:     mov     cx, [v_usize]
+        xor     cx, 1024 ^ 255          ; the other density
         call    probe
         jnc     .s
         xor     al, al
-.s:     or      al, al
-        jnz     .m
+.s:     cmp     al, 1
+        jb      .b
+        ja      .m
+        cmp     byte [v_usize], 255     ; more than 128 bytes with FM (an emulator that does not look at the density): again with MFM
+        je      .o
+        mov     al, 6                   ; 256 bytes on the track 0 too
+        jmp     short .m
+.b:
         mov     byte [v_g], 1           ; an FM boot track: the sectors of the track 1 tell the format (256: the FM-11 one, 512: kind 4)
         mov     cx, 1024
         call    probe
         mov     byte [v_g], 0
         jc      .z
-        or      al, al
+        dec     al                      ; 256 bytes: kind 0
         jz      .m
-        add     al, 2                   ; 512 bytes: kind 4, 1024: kind 5
+        add     al, 3                   ; 512 bytes: kind 4, 1024: kind 5
         jmp     short .m
 .z:     mov     al, 0FFh                ; nothing could be read: the kind stays unknown, this access goes on as the kind 0
 .m:     mov     bl, [v_drv]
@@ -189,11 +180,13 @@ rphys:  mov     ax, [v_lsec]
 .s:     mov     [v_s2], al
         jmp     phys.go
 
-; instead of phys for a medium of the kinds 2 to 5: the DOS sector [v_lsec] <-> the caller's buffer.  A 1024-byte sector (.q) goes through
+; instead of phys for a medium of the kinds 2 to 6: the DOS sector [v_lsec] <-> the caller's buffer.  A 1024-byte sector (.q) goes through
 ; BOUNCE, which keeps it for the other half; two pieces that are one whole sector go by one DMA to the caller's buffer (rw skips the 2nd)
 gphys:  mov     ax, [v_lsec]
         cmp     byte [v_gen], 4
         jb      .k23
+        cmp     byte [v_gen], 6
+        je      phys.lin
         or      ax, ax
         jnz     .k45
         jmp     phys                    ; the boot sector: the 128-byte sectors of the boot track

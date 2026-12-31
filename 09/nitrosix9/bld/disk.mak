@@ -6,7 +6,7 @@ NX9SRC = $(NX9TOP)/src
 NX9NAME = $(NX9MACH)$(if $(filter 1,$(TEST)),test,mix)
 NX9FS = $(NX9NAME).fs
 NX9RAW = $(NX9NAME).raw
-D77IMG ?= $(RETROROOT)/tools/d77img/bin/d77img
+DSKCNV ?= $(RETROROOT)/tools/dskcnv/bin/dskcnv
 
 # the NitrOS-9 commands left out: a unix tool or sh does the same
 OS9GONE = attr copy del deldir dir dirsort display dsave dump free help list \
@@ -80,5 +80,5 @@ $(NX9FS): bootfile FORCE
 		case $$f in $(subst $(NX9SP),|,$(NX9EXECPAT))) $(OS9ATTR_EXEC) $(CURDIR)/$@,$$f ;; \
 		*) $(OS9ATTR_TEXT) $(CURDIR)/$@,$$f ;; esac || exit 1; done
 
-$(NX9NAME).d77: $(NX9RAW) $(D77IMG)
-	$(D77IMG) to-d77 $< $@ $(NX9D77FLAGS)
+$(NX9NAME).d77: $(NX9RAW) $(DSKCNV)
+	$(DSKCNV) conv -q $(NX9D77FLAGS) $< $@

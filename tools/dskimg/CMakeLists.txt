@@ -17,7 +17,7 @@ add_executable(dskimg_w src/dskimg_w.c src/inflate.c src/zipfile.c ${common})
 add_executable(dskcpy src/dskcpy.c ${common})
 add_executable(dskfmt src/dskfmt.c src/mkfs.c ${common})
 if(DSKIMG_TARGET STREQUAL "FM11")
-  target_sources(dskfmt PRIVATE src/sys.c)
+  target_sources(dskfmt PRIVATE src/sys.c src/fmsys.c)
 endif()
 
 if(DSKIMG_TARGET STREQUAL "HOST")

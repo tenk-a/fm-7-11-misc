@@ -4,6 +4,9 @@ FAT12 のディスクイメージを作る。
 FM-11 の MS-DOS / EDR-DOS で使う DriveWire 用のイメージのほか、
 普通のフロッピーの形も作れる。
 
+DriveWire 用のイメージを作る機能は [dskcnv](../dskcnv/README.md) (`-g fat12`)
+に入った。
+
 実装・作業の大半は AI (主:Claude code、副:codex) まかせ。
 
 ## 使い方

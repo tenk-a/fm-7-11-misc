@@ -631,7 +631,7 @@ static int usage(void)
           "         -s SIZE   320K-32M (bytes, K or M), 512-byte sectors,\n"
           "                   clusters as small as FAT12 allows\n"
           "         -f FMT    2d 2dd 2hd 2hc 2d256 2d512 2dd256 2dd512 2hd256 2hd512\n"
-          "                   2hd1024 (2hdjp)\n"
+          "                   2hd1024\n"
           "                   (the size of dskimg -f; always 512-byte sectors:\n"
           "                   a 1024-byte format keeps its layout in 512-byte units,\n"
           "                   a 256-byte one is made as 512)\n"

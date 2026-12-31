@@ -1,6 +1,6 @@
 ; EDRBOOT - FAT12 boot sector for Enhanced DR-DOS on the FM-11 (replaces MSBOOT.BIN in the mkfm11dos image)
 ;
-; Started by the shim at 0000:7C00 (DL = 0).  Copies itself to 1800:0000 (the kernel is loaded over 7C00),
+; Started by the shim at 0000:7C00 (DL = 0, or 80h: the hard disk).  Copies itself to 1800:0000 (the kernel is loaded over 7C00),
 ; reads the FAT, takes the first root directory entry (must be IO.SYS), loads the whole file along its
 ; cluster chain to 0070:0000 (512 bytes per INT 13h call) and starts it with the EDR load protocol
 ; (CS = 70h = BIO_SEG, DL = unit; BL = unit too; DS:BP = the boot sector copy with the BPB).
@@ -113,12 +113,17 @@ read1:  push    ax
         push    cx
         push    dx
         xor     dx, dx
+        add     ax, [1Ch]               ; the sectors before the volume
         div     word [18h]
         inc     dl
-        mov     cl, dl
+        mov     bp, dx
         xor     dx, dx
         div     word [1Ah]
-        mov     ch, al
+        xchg    al, ah
+        mov     cl, 6
+        shl     al, cl
+        mov     cx, ax                  ; CH = the cylinder, its bits 8-9 in CL with the sector
+        or      cx, bp
         mov     dh, dl
         mov     dl, [drive]
         mov     ax, 0201h
@@ -140,5 +145,6 @@ datalba: dw     0
 lseg:    dw      0
 fname:  db      'IO      SYS'
 
-        times   510 - ($ - $$) db 0
+        times   509 - ($ - $$) db 0
+        db      4                       ; the hard disks that the DOS can use (fmhdinit.asm)
         dw      0AA55h

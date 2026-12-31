@@ -1,6 +1,6 @@
 # tkkfep
 
-[9dOS Project 版の NitrOS-9](https://github.com/tenk-a/nitros9) 用の、
+[この NitrOS-9](https://github.com/tenk-a/nitros9) 用の、
 軽いかな漢字変換。  
 ローマ字かカナキーで読みを入れ、SPACE で変換する。
 確定した文字 (Shift_JIS) は、キー入力としてプログラムに渡る。

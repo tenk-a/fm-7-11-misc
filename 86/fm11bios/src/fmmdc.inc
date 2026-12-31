@@ -25,13 +25,24 @@ hd_wait:
 ; command AL with the CX bytes of hd_parm -> hd_res; CF = failed.  BX, DI, BP kept
 hd_cmd: mov     ah, al
         mov     dx, MDCS
+%ifdef HD_DRIVES
+        mov     al, [hd_drv]
+        shr     al, 1                   ; the pair of the drive
+        or      al, 20h
+%else
         mov     al, 20h                 ; DMA channel 2, the drives 0 and 1
+%endif
         out     dx, al
         dec     dx
         dec     dx
         mov     al, ah
         out     dx, al
         mov     si, hd_parm
+%ifdef HD_DRIVES
+        mov     al, [hd_drv]
+        and     al, 1                   ; its unit
+        or      [si], al
+%endif
 .p:     call    hd_wait
         jc      .to
         lodsb
@@ -58,7 +69,7 @@ hd_cmd: mov     ah, al
         stc
         ret
 
-; binary sector numbers for the drive 0
+; binary sector numbers for the drive
 hd_mode:
         mov     word [hd_parm], 0070h
         mov     al, 11h
@@ -180,6 +191,9 @@ hd_ptr: mov     dx, [hd_pa]
         mov     es, ax
         ret
 
+%ifdef HD_DRIVES
+hd_drv: db      0                       ; the drive (0-3); without HD_DRIVES always the drive 0
+%endif
 hd_tmo: db      16
 hd_op:  db      0
 hd_n:   dw      0

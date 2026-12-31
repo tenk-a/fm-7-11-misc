@@ -22,12 +22,24 @@ DMAB    equ     21h
 DMAM    equ     45h
 DMAU    equ     1
 %endif
+; every track of the 2HD disk is MFM, also the first one: 8 sectors of 1024 bytes (SEC1024), 15 of 512 (SEC512) or 26 of 256
+%ifdef SEC1024
+%ifndef BOOT2D
+%define ROMREAD                         ; the shim is read with the calls of the boot ROM
+%endif
+%endif
 
         jmp     short code
         nop
         times   3Eh - ($ - $$) db 0     ; the BPB, filled in by mkfm11dos
 
-code:   jmp     0:go                    ; the ROM starts us at 07C0:0000: make it 0000:7Cxx
+code:
+%ifndef BOOT2D
+        mov     ax, cs                  ; a PC-98 can read this disk too: its boot ROM starts us at 1FC0h or above
+        cmp     ax, 1000h
+        jae     $
+%endif
+        jmp     0:go                    ; the ROM starts us at 07C0:0000: make it 0000:7Cxx
 go:     cli
         xor     ax, ax
         mov     ds, ax
@@ -98,63 +110,121 @@ go:     cli
         mov     cx, 16 << 8 | 1
         mov     ah, 40h
         call    load
-%else
-        ; MS-DOS boot sector: physical sectors 5-8 of the boot track -> 0000:7E00
-        mov     bx, 7E00h
-        mov     cx, 4 << 8 | 5          ; CH = count, CL = first sector
-        xor     ah, ah                  ; AH = 0: side 0, FM, 128-byte sectors
-        call    load
-        ; shim: boot track sectors 9-26 (2304 bytes)
+%elifdef SEC1024
+        ; the boot ROM has read the whole sector 1: its second half is the MS-DOS boot sector, at 0000:7E00;
+        ; the shim up to its resident tail (11520 bytes): cylinder 76, side 0 and the first 4 sectors of side 1
         mov     es, [v_shim]
         xor     bx, bx
-        mov     cx, 18 << 8 | 9
-        xor     ah, ah
+        mov     cx, 8 << 8 | 1
+        mov     ah, 40h
         call    load
-        ; the rest of the shim: physical track 1 (cylinder 0, side 1: 26 sectors of 256 bytes) behind it
-        mov     bx, 2304
-%ifdef SEC1024
-        mov     cx, 7 << 8 | 1
-%elifdef SEC512
-        mov     cx, 13 << 8 | 1
-%else
-        mov     cx, 26 << 8 | 1
-%endif
+        mov     bx, 8192
+        mov     cx, 4 << 8 | 1
         mov     ah, 41h
         call    load
-        mov     al, 76                  ; the extension of the shim (its resident 2560 bytes): the last track (cylinder 76, side 1) -> behind the shim
+%elifdef SEC512
+        ; cylinder 76: the MS-DOS boot sector (sector 1) -> 0000:7E00, then the shim up to its resident tail (11520 bytes)
+        mov     dx, FCMD
+        mov     al, 76
         call    seek
-        mov     bx, 8960
-%ifdef SEC1024
-        mov     cx, 3 << 8 | 1
-%elifdef SEC512
-        mov     cx, 5 << 8 | 1
-%else
-        mov     cx, 10 << 8 | 1
-%endif
+        mov     bx, 7E00h
+        mov     cx, 1 << 8 | 1
+        mov     ah, 40h
+        call    load
+        mov     es, [v_shim]
+        xor     bx, bx
+        mov     cx, 14 << 8 | 2
+        mov     ah, 40h
+        call    load
+        mov     bx, 14 * 512
+        mov     cx, 9 << 8 | 1
         mov     ah, 41h
         call    load
+%else
+        ; the MS-DOS boot sector: cylinder 75 side 1 sectors 13-14 -> 0000:7E00; the shim up to its resident tail (11520 bytes):
+        ; cylinder 76, side 0 and the first 19 sectors of side 1
+        mov     dx, FCMD
+        mov     al, 75
+        call    seek
+        mov     bx, 7E00h
+        mov     cx, 2 << 8 | 13
+        mov     ah, 41h
+        call    load
+        mov     al, 76
+        call    seek
+        mov     es, [v_shim]
+        xor     bx, bx
+        mov     cx, 26 << 8 | 1
+        mov     ah, 40h
+        call    load
+        mov     bx, 26 * 256
+        mov     cx, 19 << 8 | 1
+        mov     ah, 41h
+        call    load
+%endif
+%ifdef ROMREAD
+        mov     si, msg1
+        call    put
 %endif
         push    word [v_shim]           ; the shim; it does not return
         xor     ax, ax
         push    ax
         retf
 
-; read CH sectors starting with sector CL of cylinder 0 to ES:BX; AH = the side register: 0 = side 0, FM (128-byte
-; sectors), 41h = side 1, MFM (256-byte sectors: FSID bit 6 = the density)
-load:   mov     [v_side], ah
-        mov     si, 127                 ; SI = the sector size - 1
-        or      ah, ah
-        jz      .a
-%ifdef BOOT2D
-        mov     si, 255
-%elifdef SEC1024
-        mov     si, 1023
-%elifdef SEC512
-        mov     si, 511
+%ifdef ROMREAD
+; read CH sectors starting with sector CL of cylinder 76 to ES:BX with the 2HD calls of the boot ROM (FF00:000C read, FF00:000F restore);
+; AH = 40h / 41h = side 0 / 1, MFM
+load:   and     ah, 1
+        mov     [v_pkt + 8], ah
+        mov     [v_pkt + 7], cl
+        mov     [v_pkt + 2], bx
+        mov     [v_pkt + 4], es
+        mov     word [v_pkt], 0
+        mov     byte [v_pkt + 6], 76
+        mov     byte [v_pkt + 0Bh], 1   ; MFM
+        mov     dx, FSID + 1            ; the drive register
+        in      al, dx
+        and     al, 3
+        mov     [v_pkt + 9], al
+        mov     [v_cnt], ch
+.l:     mov     byte [v_try], 10
+.t:     mov     dx, v_pkt
+        push    ds
+        call    0FF00h:000Ch
+        pop     ds
+        jnc     .ok
+        dec     byte [v_try]
+        jz      fail
+        mov     al, [v_pkt + 9]
+        push    ds
+        call    0FF00h:000Fh
+        pop     ds
+        jmp     .t
+.ok:    add     word [v_pkt + 2], 1024
+        inc     byte [v_pkt + 7]
+        dec     byte [v_cnt]
+        jnz     .l
+        ret
+
+; a sector cannot be read: "ROM ERR ee nn" (the error of the boot ROM, the sector), and stop
+fail:   mov     al, [v_pkt + 1]
+        mov     bl, [v_pkt + 7]
 %else
-        mov     si, 255
+; read CH sectors starting with sector CL of the cylinder to ES:BX; AH = the side register: 40h / 41h = side 0 / 1, MFM (FSID bit 6 = the
+; density)
+load:   mov     [v_side], ah
+%ifdef SEC1024
+%define SECLEN  1024
+%elifdef SEC512
+%define SECLEN  512
+%else
+%define SECLEN  256
 %endif
-.a:     mov     di, bx                  ; [v_bank]:DI = the physical address = ES * 16 + BX
+%ifdef BOOT2D
+%define SECLEN  256
+%endif
+        mov     si, SECLEN - 1          ; SI = the sector size - 1
+        mov     di, bx                  ; [v_bank]:DI = the physical address = ES * 16 + BX
         mov     bx, cx                  ; BH = count, BL = sector
         mov     ax, es
         mov     dx, ax
@@ -240,7 +310,9 @@ fcmd:   mov     dx, FCMD
         ret
 
 ; a sector cannot be read: "FDC ERR ss nn" (AL = the FDC status, BL = the sector), and stop
-fail:   mov     di, msge + 9
+fail:
+%endif
+        mov     di, msge + 9
         call    hex
         inc     di
         mov     al, bl
@@ -296,10 +368,20 @@ put:    mov     dx, 0FD05h
         ret
 
 msg0:   db      8, 'FM11DOS '
+%ifdef ROMREAD
+msg1:   db      3, 'OK '
+msge:   db      13, 'ROM ERR ee nn'
+%else
 msge:   db      13, 'FDC ERR ss nn'
+%endif
 v_side  equ     600h                    ; the variables, in the free RAM below the stack
 v_bank  equ     601h
 v_shim  equ     602h
+%ifdef ROMREAD
+v_cnt   equ     604h
+v_try   equ     605h
+v_pkt   equ     610h
+%endif
 
         times   1FEh - ($ - $$) db 0
         dw      0AA55h

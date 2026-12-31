@@ -11,11 +11,14 @@ int hw_status;
 
 int hw_write_ok(Geo const* g)
 {
-    return !(g->cyl <= 42 && g->spt * g->ss < 6000);
+    (void)g;
+    return 1;
 }
-void hw_set_dstep(int on) { (void)on; }
+static int p_dstep;
+void hw_set_dstep(int on) { p_dstep = on; }
 
 static int p_drv;
+static int p_media_saved = -1;
 static uint8_t far *p_ddpt;
 static uint8_t p_save[11];
 static int p_saved;
@@ -47,14 +50,45 @@ static void ddpt_set(Geo const* g)
     p_spt = g->spt;
 }
 
+static int io(unsigned cmd, int c, int h, int r, int n, void *buf);
+
+static int drive_bl(void)
+{
+    union REGS r;
+    r.h.ah = 8;
+    r.h.dl = (uint8_t)p_drv;
+    int86(0x13, &r, &r);
+    return r.x.cflag ? 0 : r.h.bl;
+}
+
+static void media_set(Geo const* g)
+{
+    uint8_t far* m = (uint8_t far*)MK_FP(0x40, 0x90 + p_drv);
+    int bl;
+    if (g->cyl > 42) {
+        if (p_media_saved >= 0) *m = (uint8_t)p_media_saved;
+        p_media_saved = -1;
+        return;
+    }
+    bl = drive_bl();
+    if (bl < 2 && !p_dstep) return;
+    if (p_media_saved < 0) p_media_saved = *m;
+    *m = (uint8_t)(bl == 2 ? 0x74 : 0xB7);
+}
+
 int hw_open(char const* drv, Geo const* want)
 {
     struct diskinfo_t di;
+    static uint8_t sec[1024];
     p_drv = (tolower((uint8_t)drv[0]) - 'a') & 1;
     if (want) ddpt_set(want);
     memset(&di, 0, sizeof(di));
     di.drive = p_drv;
     _bios_disk(_DISK_RESET, &di);
+    if (want && want->cyl <= 42) {
+        io(_DISK_READ, 0, 0, 1, 1, sec);
+        media_set(want);
+    }
     return 0;
 }
 
@@ -70,11 +104,19 @@ int hw_default_boot(Geo const* g)
     return 0;
 }
 
+int hw_probe_boot(Geo const* g)
+{
+    (void)g;
+    return 0;
+}
+
 void hw_close(void)
 {
     int i;
     if (p_saved) for (i = 0; i < 11; ++i) p_ddpt[i] = p_save[i];
     p_saved = 0;
+    if (p_media_saved >= 0) *(uint8_t far*)MK_FP(0x40, 0x90 + p_drv) = (uint8_t)p_media_saved;
+    p_media_saved = -1;
 }
 
 static int io(unsigned cmd, int c, int h, int r, int n, void *buf)
@@ -153,7 +195,7 @@ int hw_fmt_prep(void)
 
 int hw_probe(Geo *g)
 {
-    static char const* const cand[] = {"", "2hd1024", "1440", "1200", "720", "360", 0};
+    static char const* const cand[] = {"", "2hd1024", "1440", "1200", "720", "320", "360", 0};
     uint8_t* buf = dsk_trkbuf(1024);
     int i, rc = -1;
     Geo hint = *g;
@@ -166,6 +208,7 @@ int hw_probe(Geo *g)
         } else
             geo_preset(cand[i], g);
         ddpt_set(g);
+        media_set(g);
         if (hw_read(0, 0, 1, g->ss, buf) == 0 &&
             hw_read(0, 0, g->spt, g->ss, buf) == 0 &&
             hw_read(g->cyl - 1, 1, g->spt, g->ss, buf) == 0)
@@ -179,12 +222,7 @@ int hw_probe(Geo *g)
 
 int hw_drive_kind(void)
 {
-    union REGS r;
-    r.h.ah = 8;
-    r.h.dl = (uint8_t)p_drv;
-    int86(0x13, &r, &r);
-    if (r.x.cflag) return 0;
-    switch (r.h.bl) {
+    switch (drive_bl()) {
     case 1: case 2: return 1;
     case 3: case 4: case 5: case 6: return 2;
     }
